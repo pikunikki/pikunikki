@@ -114,6 +114,8 @@
       paths: [...el.querySelectorAll('path[d]')].map((path) => ({ path, parts: parse(path.getAttribute('d')) })),
     }));
     if (!svgs.length) return;
+    // 伸びたチョコが svg の枠(viewBox の高さ160)より下まで届いても、切れずに見えるようにする
+    svgs.forEach(({ el }) => { el.style.overflow = 'visible'; });
     const frame = (t) => {
       svgs.forEach((svg) => {
         stepNodes(svg);
