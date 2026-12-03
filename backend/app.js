@@ -54,14 +54,19 @@ const auth = wrap(async (req, res, next) => {
   res.status(401).json({ error: 'ログインが必要です' });
 });
 
-// exchanged / fromName: 友達と内容を交換した投稿かどうか(posts.exchanged_with に相手のニックネームが入る)
+// 投稿を取り出すときは、交換相手の今のニックネーム(partner_name)も一緒に引く
+const SELECT_POSTS = `SELECT p.*, x.username AS partner_name
+  FROM posts p LEFT JOIN users x ON x.id = p.exchanged_with_user_id`;
+
+// exchanged / fromName: 友達と内容を交換した投稿かどうかと、交換相手の名前。
+// 名前は相手の今のニックネーム。相手が退会していたら、交換したときに保存した名前(exchanged_with)を使う
 const toPost = (p) => ({
   id: p.id,
   text: p.text,
   photo: p.photo_path ? '/uploads/' + p.photo_path : null,
   date: p.created_at,
   exchanged: !!p.exchanged_with,
-  fromName: p.exchanged_with || null,
+  fromName: p.exchanged_with ? (p.partner_name || p.exchanged_with) : null,
 });
 
 app.get('/api/characters', wrap(async (req, res) => {
@@ -138,6 +143,63 @@ app.put('/api/me/character', auth, wrap(async (req, res) => {
   res.json({ character });
 }));
 
+// パスワードが本人のものか確かめる(プロフィール編集の確認用)
+async function checkPassword(userId, password) {
+  if (typeof password !== 'string') return false;
+  const [[u]] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [userId]);
+  if (!u) return false;
+  return bcrypt.compare(password, u.password_hash);
+}
+
+// ニックネーム変更(マイページ)
+app.put('/api/me/name', auth, wrap(async (req, res) => {
+  const name = typeof req.body?.nickname === 'string' ? req.body.nickname.trim() : '';
+  if (!name || name.length > 50) return res.status(400).json({ error: 'ニックネームは1〜50文字です' });
+  await pool.query('UPDATE users SET username = ? WHERE id = ?', [name, req.user.id]);
+  res.json({ username: name });
+}));
+
+// パスワード変更(マイページ)。今のパスワードで本人確認し、ほかの端末のログインは切る
+app.put('/api/me/password', auth, wrap(async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (typeof newPassword !== 'string' || newPassword.length < 4 || newPassword.length > 72)
+    return res.status(400).json({ error: '新しいパスワードが不正です' });
+  if (!(await checkPassword(req.user.id, currentPassword)))
+    return res.status(403).json({ error: '今のパスワードが違います' });
+  const hash = await bcrypt.hash(newPassword, 10);
+  await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.user.id]);
+  await pool.query('DELETE FROM sessions WHERE user_id = ? AND token <> ?', [req.user.id, req.cookies.session]);
+  res.json({ ok: true });
+}));
+
+// 退会(マイページ)。パスワードで本人確認してから、ユーザーを消す。
+// 投稿・セッション・友達・申請は外部キーの ON DELETE CASCADE で一緒に消える
+app.delete('/api/me', auth, wrap(async (req, res) => {
+  if (!(await checkPassword(req.user.id, req.body?.password)))
+    return res.status(403).json({ error: 'パスワードが違います' });
+  const [photos] = await pool.query('SELECT photo_path FROM posts WHERE user_id = ? AND photo_path IS NOT NULL', [req.user.id]);
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    // 交換した相手の日記には、退会したとわかる名前を残す(ユーザー番号は外部キーで NULL になる)
+    await conn.query(
+      `UPDATE posts SET exchanged_with = CONCAT(LEFT(?, 44), '(退会済み)') WHERE exchanged_with_user_id = ?`,
+      [req.user.username, req.user.id]
+    );
+    await conn.query('DELETE FROM users WHERE id = ?', [req.user.id]);
+    await conn.commit();
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+  // 自分の投稿の画像ファイルも消す(消せなくても退会は完了しているので無視)
+  for (const { photo_path } of photos) fs.unlink(path.join(UPLOAD_DIR, path.basename(photo_path)), () => {});
+  res.clearCookie('session');
+  res.json({ ok: true });
+}));
+
 app.get('/api/friends', auth, wrap(async (req, res) => {
   const [rows] = await pool.query(
     `SELECT u.id, u.username, u.user_code AS userId, u.character_id AS \`character\`
@@ -152,6 +214,46 @@ app.get('/api/friends', auth, wrap(async (req, res) => {
   );
 
   res.json(rows);
+}));
+
+// 友達削除(マイページ)。お互いの友達一覧から消える。
+//   ・友達申請の記録も消す(残っていると、もう一度申請したときに「申請済み」になるため)
+//   ・2人の間の、まだ返事をしていない日記の交換申請も取り消す(交換済みの日記はそのまま)
+app.delete('/api/friends/:id', auth, wrap(async (req, res) => {
+  const friendId = Number(req.params.id);
+  if (!Number.isInteger(friendId) || friendId <= 0) return res.status(400).json({ error: '入力が不正です' });
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [r] = await conn.query(
+      `DELETE FROM friendships
+       WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)`,
+      [req.user.id, friendId, friendId, req.user.id]
+    );
+    if (!r.affectedRows) {
+      await conn.rollback();
+      return res.status(404).json({ error: '友達が見つかりません' });
+    }
+    await conn.query(
+      `DELETE FROM friend_requests
+       WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)`,
+      [req.user.id, friendId, friendId, req.user.id]
+    );
+    await conn.query(
+      `DELETE FROM shared_posts
+       WHERE status = 'pending'
+         AND ((sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?))`,
+      [req.user.id, friendId, friendId, req.user.id]
+    );
+    await conn.commit();
+    res.json({ ok: true });
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
 }));
 
 // IDで友達検索(完全一致・大文字小文字は区別しない)
@@ -378,6 +480,38 @@ app.get('/api/shared-post-requests', auth, wrap(async (req, res) => {
   })));
 }));
 
+// 自分が送った交換申請と、その後の状態(新しい順)
+//   status: 'pending'(承認待ち) | 'accepted'(交換済み) | 'rejected'(拒否された)
+//   ほかの友達と先に交換が成立して自動で取り消されたものは 'cancelled' として返す
+app.get('/api/sent-share-requests', auth, wrap(async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT sp.post_id AS postId, sp.receiver_id AS receiverId, sp.status, sp.created_at AS sentAt,
+            p.created_at AS postDate, p.exchanged_with IS NOT NULL AS postExchanged,
+            u.username AS receiverName, u.user_code AS receiverUserId, u.character_id AS receiverCharacter
+     FROM shared_posts sp
+     JOIN posts p ON p.id = sp.post_id
+     JOIN users u ON u.id = sp.receiver_id
+     WHERE sp.sender_id = ?
+     ORDER BY sp.created_at DESC, sp.post_id DESC, sp.receiver_id`,
+    [req.user.id]
+  );
+  res.json(rows.map(({ postExchanged, ...r }) => ({
+    ...r,
+    status: r.status === 'rejected' && postExchanged ? 'cancelled' : r.status,
+  })));
+}));
+
+// 自分が送った、承認待ちの交換申請を取り消す
+app.delete('/api/sent-share-requests/:postId/:receiverId', auth, wrap(async (req, res) => {
+  const [r] = await pool.query(
+    `DELETE FROM shared_posts
+     WHERE post_id = ? AND receiver_id = ? AND sender_id = ? AND status = 'pending'`,
+    [Number(req.params.postId), Number(req.params.receiverId), req.user.id]
+  );
+  if (!r.affectedRows) return res.status(404).json({ error: '取り消せる交換申請が見つかりません(すでに返事が来ているかもしれません)' });
+  res.json({ ok: true });
+}));
+
 // 交換申請への返事。
 //   reject: 拒否するだけ
 //   accept: 申請元の投稿と同じ日の自分の投稿と、「日記の文章」と「写真」を入れ替える
@@ -431,7 +565,7 @@ app.post('/api/shared-post-requests/:id/:action', auth, wrap(async (req, res) =>
 
     // 2つの投稿をIDの小さい順にロック(デッドロック防止)
     const [posts] = await conn.query(
-      `SELECT p.id, p.user_id, p.text, p.photo_path, p.exchanged_with, u.username
+      `SELECT p.id, p.user_id, p.text, p.photo_path, p.exchanged_with, u.username, u.id AS owner_id
        FROM posts p JOIN users u ON u.id = p.user_id
        WHERE p.id IN (?, ?) ORDER BY p.id FOR UPDATE`,
       [senderPostId, myPostId]
@@ -450,12 +584,12 @@ app.post('/api/shared-post-requests/:id/:action', auth, wrap(async (req, res) =>
 
     // 入れ替え: 相手の投稿には自分の内容、自分の投稿には相手の内容
     await conn.query(
-      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ? WHERE id = ?`,
-      [mine.text, mine.photo_path, mine.username, theirs.id]
+      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ?, exchanged_with_user_id = ? WHERE id = ?`,
+      [mine.text, mine.photo_path, mine.username, mine.owner_id, theirs.id]
     );
     await conn.query(
-      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ? WHERE id = ?`,
-      [theirs.text, theirs.photo_path, theirs.username, mine.id]
+      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ?, exchanged_with_user_id = ? WHERE id = ?`,
+      [theirs.text, theirs.photo_path, theirs.username, theirs.owner_id, mine.id]
     );
 
     // この申請を承認済みに。内容が変わるので、2つの投稿に残っている他の保留中の申請は拒否にする
@@ -483,9 +617,9 @@ app.post('/api/shared-post-requests/:id/:action', auth, wrap(async (req, res) =>
 // 自分の投稿だけを返す(交換した日は、相手の内容に入れ替わった状態で返る)
 app.get('/api/posts', auth, wrap(async (req, res) => {
   const [rows] = await pool.query(
-    `SELECT * FROM posts
-     WHERE user_id = ?
-     ORDER BY created_at DESC, id DESC`,
+    `${SELECT_POSTS}
+     WHERE p.user_id = ?
+     ORDER BY p.created_at DESC, p.id DESC`,
     [req.user.id]
   );
 
@@ -501,7 +635,7 @@ app.post('/api/posts', auth, upload.single('photo'), wrap(async (req, res) => {
   }
   const [r] = await pool.query('INSERT INTO posts (user_id, text, photo_path) VALUES (?, ?, ?)',
     [req.user.id, text, req.file ? req.file.filename : null]);
-  const [[row]] = await pool.query('SELECT * FROM posts WHERE id = ?', [r.insertId]);
+  const [[row]] = await pool.query(`${SELECT_POSTS} WHERE p.id = ?`, [r.insertId]);
   res.status(201).json(toPost(row));
 }));
 
@@ -514,7 +648,7 @@ app.put('/api/posts/:id/photo', auth, upload.single('photo'), wrap(async (req, r
     return res.status(404).json({ error: '投稿が見つかりません' });
   }
   await pool.query('UPDATE posts SET photo_path = ? WHERE id = ?', [req.file.filename, row.id]);
-  const [[updated]] = await pool.query('SELECT * FROM posts WHERE id = ?', [row.id]);
+  const [[updated]] = await pool.query(`${SELECT_POSTS} WHERE p.id = ?`, [row.id]);
   res.json(toPost(updated));
 }));
 

@@ -207,6 +207,12 @@
   let viewMonth = now.getMonth();
   const byDate = {};          // 日付 → その日の投稿(+交換申請)
   const postedDays = new Set(); // 自分が投稿した日(交換申請は含めない)
+  let sentByPost = {};          // 投稿ID → 自分がその投稿で送った交換申請
+
+  function loadSent() {
+    sentByPost = {};
+    getSentShareRequests().forEach(r => { (sentByPost[r.postId] = sentByPost[r.postId] || []).push(r); });
+  }
   const keyOf = (y, m, d) => `${y}-${m + 1}-${d}`;
 
   function renderCalendar() {
@@ -343,6 +349,20 @@
         text.className = 'post-text';
         text.textContent = post.text || '';
         article.appendChild(text);
+
+        // この日記で送った交換申請の状況(交換済みのものは上の「〇〇さんと交換した日」でわかるので出さない)
+        const sent = (sentByPost[post.id] || []).filter(r => r.status === 'pending' || r.status === 'rejected');
+        if (sent.length) {
+          const ul = document.createElement('ul');
+          ul.className = 'sent-status';
+          sent.forEach(r => {
+            const li = document.createElement('li');
+            li.textContent = `${r.receiverName}さんへの交換申請: ${SHARE_STATUS_LABEL[r.status]}`;
+            li.className = 'sent-' + r.status;
+            ul.appendChild(li);
+          });
+          article.appendChild(ul);
+        }
       }
 
       content.appendChild(article);
@@ -437,6 +457,8 @@
     $('friend-picker').hidden = true;
     $('friend-list').innerHTML = '';
     $('friend-message').textContent = '';
+    loadSent();
+    showDay(selectedDay); // 送った申請の状況を本に反映
     $('share-message').textContent = '交換申請を送りました。相手が同じ日の投稿と交換すると、お互いの写真と日記が入れ替わります';
     selectedPostId = null;
   }
@@ -628,6 +650,7 @@
 
       const posts = getPosts();
       const shareRequests = getShareRequests();
+      loadSent();
 
       posts.forEach(p => {
         const dt = new Date(p.date);

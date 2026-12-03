@@ -10,7 +10,7 @@ GRANT ALL ON pikunikki.* TO 'pikunikki'@'localhost';
 cd backend
 npm install
 cp .env.example .env   # DB接続情報を編集
-npm run db:init        # テーブル作成 + キャラ初期データ(旧スキーマのDBは email・user_code 列を自動追加。既存ユーザーのIDは user<番号>)
+npm run db:init        # テーブル作成 + キャラ初期データ(旧スキーマのDBは email・user_code・exchanged_with_user_id 列を自動追加。既存ユーザーのIDは user<番号>)
 npm start              # http://localhost:3000
 ```
 
@@ -46,11 +46,17 @@ rm uploads/*           # 投稿した画像も消す場合
 | GET | /api/posts | 自分の投稿一覧(要ログイン) |
 | POST | /api/posts | multipart: `text`(必須), `photo`(任意, 5MBまで) |
 | PUT | /api/me/character | `{character}` キャラ変更 |
+| PUT | /api/me/name | `{nickname}` ニックネーム変更(1〜50文字) |
+| PUT | /api/me/password | `{currentPassword,newPassword}` パスワード変更。ほかの端末のログインは切れる |
+| DELETE | /api/me | `{password}` 退会。投稿・友達・申請・画像も消える |
 | GET | /api/friends | 友達一覧 `[{id,username,userId,character}]` |
+| DELETE | /api/friends/:id | 友達削除(お互いの一覧から消える・未返事の日記交換申請も取り消し) |
 | GET | /api/users/search?userId= | IDで検索(完全一致・自分以外) |
 | GET | /api/friend-requests | 自分宛ての未承認の友達申請 |
 | POST | /api/friend-requests | `{receiverId}` 友達申請を送る |
 | POST | /api/friend-requests/:id/accept | 申請を承認(友達になる) |
 | POST | /api/friend-requests/:id/reject | 申請を拒否 |
+| GET | /api/sent-share-requests | 自分が送った日記の交換申請と状態 `status`: pending(承認待ち) / accepted(交換済み) / rejected(拒否) / cancelled(ほかの友達と交換したので取り消し) |
+| DELETE | /api/sent-share-requests/:postId/:receiverId | 承認待ちの交換申請を取り消す |
 
 `frontend/` を静的配信しているので、`http://localhost:3000/` で開けば同一オリジンでCookieが使えます。

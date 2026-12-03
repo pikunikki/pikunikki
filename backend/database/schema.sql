@@ -29,10 +29,12 @@ CREATE TABLE IF NOT EXISTS posts (
   user_id        INT NOT NULL,
   text           TEXT NOT NULL,
   photo_path     VARCHAR(255) NULL,
-  exchanged_with VARCHAR(50) NULL,                 -- 交換した相手のニックネーム(NULL=未交換)
+  exchanged_with VARCHAR(50) NULL,                 -- 交換したときの相手のニックネーム(NULL=未交換)。相手が退会したときの表示用
+  exchanged_with_user_id INT NULL,                 -- 交換した相手のユーザー番号。表示する名前はここから最新のものを引く(相手が退会したら NULL)
   created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_posts_user_created (user_id, created_at),
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_posts_exchanged_user FOREIGN KEY (exchanged_with_user_id) REFERENCES users(id) ON DELETE SET NULL
 ) DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS friend_requests (
