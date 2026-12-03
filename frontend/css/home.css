@@ -987,3 +987,32 @@ main {
   }
 }
 
+
+/* 同じ日に日記が2つ以上あるとき、交換に使う日記を選ぶ */
+.exchange-chooser {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px dashed #b08a5a;
+  border-radius: 6px;
+}
+.exchange-chooser legend { padding: 0 4px; font-size: .85rem; font-weight: 700; color: #684a3b; }
+.exchange-chooser label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  font-size: .85rem;
+  color: #4e2a18;
+  cursor: pointer;
+}
+.exchange-chooser input { flex: none; accent-color: #684a3b; }
+.book-post .exchange-chooser img {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  max-height: none;
+  margin: 0;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.exchange-chooser span { min-width: 0; overflow-wrap: anywhere; }

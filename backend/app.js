@@ -515,6 +515,8 @@ app.delete('/api/sent-share-requests/:postId/:receiverId', auth, wrap(async (req
 // 交換申請への返事。
 //   reject: 拒否するだけ
 //   accept: 申請元の投稿と同じ日の自分の投稿と、「日記の文章」と「写真」を入れ替える
+//           body の myPostId で、交換に使う自分の投稿を選べる。
+//           選ばなかった場合、同じ日の未交換の投稿が1件だけならそれを使い、2件以上なら選ぶよう求める(409)
 //           入れ替え後は、お互い自分の元の内容は見えなくなる
 app.post('/api/shared-post-requests/:id/:action', auth, wrap(async (req, res) => {
   const { action } = req.params;
@@ -547,21 +549,32 @@ app.post('/api/shared-post-requests/:id/:action', auth, wrap(async (req, res) =>
       return res.status(404).json({ error: '交換申請が見つかりません' });
     }
 
-    // 申請元の投稿と同じ日の、自分の未交換の投稿(新しい順で1件)と交換する
+    // 申請元の投稿と同じ日の、自分の未交換の投稿(交換に使える候補)
     const [sameDay] = await conn.query(
       `SELECT m.id FROM posts m
        JOIN posts t ON t.id = ?
        WHERE m.user_id = ? AND m.exchanged_with IS NULL
          AND DATE(m.created_at) = DATE(t.created_at)
-       ORDER BY m.created_at DESC, m.id DESC
-       LIMIT 1`,
+       ORDER BY m.created_at DESC, m.id DESC`,
       [senderPostId, req.user.id]
     );
-    if (!sameDay[0]) {
+    if (!sameDay.length) {
       await conn.rollback();
       return res.status(409).json({ error: '同じ日にあなたの投稿がないため、承認できません' });
     }
-    const myPostId = sameDay[0].id;
+    let myPostId;
+    if (req.body?.myPostId != null) {
+      myPostId = Number(req.body.myPostId);
+      if (!sameDay.some((p) => p.id === myPostId)) {
+        await conn.rollback();
+        return res.status(400).json({ error: '交換に使えるのは、同じ日のまだ交換していないあなたの日記だけです' });
+      }
+    } else if (sameDay.length === 1) {
+      myPostId = sameDay[0].id;
+    } else {
+      await conn.rollback();
+      return res.status(409).json({ error: '同じ日に日記が2つ以上あります。交換に使う日記を選んでください' });
+    }
 
     // 2つの投稿をIDの小さい順にロック(デッドロック防止)
     const [posts] = await conn.query(
