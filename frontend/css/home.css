@@ -309,8 +309,16 @@ main {
 .calendar-weekdays .sun { color: var(--pink-light); }
 .calendar-weekdays .sat { color: #9cc4ff; }
 
-/* --- 日付のマス(板チョコの一かけら) --- */
+/* --- 日付のマス(板チョコの一かけら) ---
+   真ん中が平らに盛り上がり、ふちが斜めに削れたブロックの形にする。
+   太い枠線の上・左・右・下の色を変えると、角が斜めに分かれて台形の「斜めの面」になる(光は左上から)。
+   真ん中の平らな面は背景で塗る。写真は平らな面の上にのる */
 .calendar-day {
+  --bevel: clamp(5px, 1.1vw, 13px);   /* 斜めの面の幅 */
+  --face-top:    #946247;
+  --face-left:   #7d4f36;
+  --face-right:  #4d2a19;
+  --face-bottom: #3f210f;
   position: relative;
   aspect-ratio: var(--cell-ratio);
   min-width: 0;
@@ -318,8 +326,11 @@ main {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 6px;
-  background: linear-gradient(145deg, #7a4a33, #5a3220);
+  box-sizing: border-box;
+  border: var(--bevel) solid;
+  border-color: var(--face-top) var(--face-right) var(--face-bottom) var(--face-left);
+  border-radius: 4px;
+  background: linear-gradient(150deg, #744631, #613826 60%, #57311f);
   color: #f6dfc8;
   font-size: 14px;
   font-weight: bold;
@@ -329,22 +340,22 @@ main {
 .calendar-day:hover { filter: brightness(1.15); }
 
 .calendar-day.empty {
+  border-color: transparent;
   background: transparent;
   cursor: default;
 }
 .calendar-day.empty:hover { filter: none; }
 
-/* かどの立体感(写真の上にも重なる) */
+/* 平らな面のふちを、斜めの面との境目としてくっきりさせる(写真の上にも重なる) */
 .calendar-day::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 2;
-  border-radius: inherit;
   pointer-events: none;
   box-shadow:
-    inset 2px 2px 3px rgba(255, 255, 255, 0.28),
-    inset -2px -2px 4px rgba(0, 0, 0, 0.45);
+    inset 1px 1px 0 rgba(255, 255, 255, 0.14),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.3);
 }
 .calendar-day.empty::before { display: none; }
 
@@ -356,7 +367,11 @@ main {
 
 /* 今日:ストロベリーチョコ */
 .calendar-day.today {
-  background: linear-gradient(145deg, var(--pink-light), var(--pink));
+  --face-top:    #ffc6dc;
+  --face-left:   #ffaacb;
+  --face-right:  #d9608f;
+  --face-bottom: #c24f7d;
+  background: linear-gradient(150deg, var(--pink-light), var(--pink));
   color: #fff;
 }
 
