@@ -295,6 +295,34 @@ main {
 }
 #calendar { --cell-ratio: 3 / 4; }
 
+/* 板チョコ本体: マスのすき間を細く暗い「溝」にして、全部が1枚につながって見えるようにする */
+#calendar {
+  position: relative;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #2a1208;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.2);
+}
+
+/* ツヤ: 板全体に、斜めの薄い光の帯を重ねる(押せるように pointer-events は切る) */
+#calendar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg,
+    rgba(255, 255, 255, 0) 18%,
+    rgba(255, 255, 255, 0.10) 30%,
+    rgba(255, 255, 255, 0.03) 38%,
+    rgba(255, 255, 255, 0) 46%,
+    rgba(255, 255, 255, 0) 62%,
+    rgba(255, 255, 255, 0.06) 70%,
+    rgba(255, 255, 255, 0) 78%);
+}
+
 /* --- 曜日 --- */
 .calendar-weekdays div {
   margin-bottom: 4px;
@@ -340,9 +368,7 @@ main {
 .calendar-day:hover { filter: brightness(1.15); }
 
 .calendar-day.empty {
-  border-color: transparent;
-  background: transparent;
-  cursor: default;
+  cursor: default;            /* 空白の日も、数字なしのブロックとして描く */
 }
 .calendar-day.empty:hover { filter: none; }
 
@@ -357,12 +383,22 @@ main {
     inset 1px 1px 0 rgba(255, 255, 255, 0.14),
     inset -1px -1px 0 rgba(0, 0, 0, 0.3);
 }
-.calendar-day.empty::before { display: none; }
-
-/* 日付の数字 */
+/* 日付の数字: 型で押したような凹んだ文字(上に暗い影、下に明るい光) */
 .day-num {
   position: relative;
   z-index: 3;                 /* かどの影より手前に */
+  color: #4a2615;
+  font-size: max(1.35em, 2vw);   /* 押し文字は小さいと読みにくいので、広い画面では大きくする */
+  font-weight: 900;
+  text-shadow:
+    0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 220, 190, 0.28);
+}
+.calendar-day.today .day-num {
+  color: #c4467a;
+  text-shadow:
+    0 -1px 0 rgba(120, 20, 60, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
 /* 今日:ストロベリーチョコ */
@@ -407,6 +443,7 @@ main {
   background: rgba(255, 255, 255, 0.85);
   color: var(--choco-dark);
   font-size: 12px;
+  text-shadow: none;           /* 写真の上の数字は、押し文字にせず読みやすく */
 }
 .calendar-day.today.has-photo {
   outline: 3px solid var(--pink-light);
