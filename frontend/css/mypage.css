@@ -22,6 +22,9 @@ body {
   overflow-x: hidden;
 }
 
+/* hidden をつけた要素は、display を指定していても必ず隠す(退会のパスワード欄などが最初から見えてしまわないように) */
+[hidden] { display: none !important; }
+
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 main {
