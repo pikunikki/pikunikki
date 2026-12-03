@@ -125,6 +125,12 @@
       <ul class="people" id="friends-list"></ul>
       <p class="msg" id="friends-msg" role="status"></p>
       <p class="empty" id="friends-empty" hidden>まだ友達がいません。「友達追加」から探してみよう。</p>
+
+      <!-- 自分が送った、まだ返事のない友達申請(1件以上あるときだけ表示) -->
+      <div class="sent-friends" id="sent-friends-box" hidden>
+        <h3 class="sub-title">送った申請先</h3>
+        <ul class="people" id="sent-friends-list"></ul>
+      </div>
     </section>
 
     <!-- 申請(友達申請が届いているときだけ表示) -->
@@ -231,6 +237,12 @@ function renderFriends() {
   $('friends-empty').hidden = friends.length > 0;
 }
 
+function renderSentFriends() {
+  const sent = getSentFriendRequests();
+  $('sent-friends-box').hidden = sent.length === 0;
+  $('sent-friends-list').innerHTML = sent.map((u) => personHtml(u, '<span class="status-badge status-pending">返事待ち</span>')).join('');
+}
+
 function renderRequests() {
   const reqs = getFriendRequests();
   $('requests-panel').hidden = reqs.length === 0;
@@ -247,6 +259,7 @@ $('requests-list').addEventListener('click', (e) => {
   $('requests-msg').textContent = '';
   renderRequests();
   renderFriends();
+  renderSentFriends(); // お互いに申請していた場合、自分が送った申請も承認済みになって消える
 });
 
 $('friends-list').addEventListener('click', (e) => {
@@ -286,6 +299,7 @@ $('search-results').addEventListener('click', (e) => {
     e.target.textContent = '申請済み';
     e.target.disabled = true;
     $('search-msg').textContent = '友達申請を送りました';
+    renderSentFriends(); // 送った申請先にすぐ出す
   } catch (err) {
     $('search-msg').textContent = err.message;
   }
@@ -320,6 +334,7 @@ $('sent-list').addEventListener('click', (e) => {
 showMe();
 renderRequests();
 renderFriends();
+renderSentFriends();
 renderSent();
 </script>
 <script src="choco-wave.js"></script>

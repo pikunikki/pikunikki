@@ -168,3 +168,7 @@ main {
 .status-accepted { background: #d9f5df; color: #1e7a38; }
 .status-rejected { background: #ffe0e0; color: #b33; }
 .status-cancelled { background: #eee; color: #666; white-space: normal; max-width: 150px; }
+
+/* ---- 送った申請先(友達申請) ---- */
+.sent-friends { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #ffc2d1; }
+.sent-friends .status-badge { flex: none; }
