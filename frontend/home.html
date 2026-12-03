@@ -231,7 +231,6 @@
       if (isThisMonth && d === now.getDate()) cls += ' today';
       if (list) cls += ' has-post';
       if (withPhoto) cls += ' has-photo';
-      if (list && list.some(p => p.exchanged)) cls += ' exchanged';   // 友達と交換した日(キャラメル味)
 
       html += `<div class="${cls}" data-day="${d}">`
             + (withPhoto ? `<img src="${withPhoto.photo}" alt="" loading="lazy">` : '')

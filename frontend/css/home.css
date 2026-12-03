@@ -456,112 +456,6 @@ main {
 
 
 /* =========================================
-   板チョコの遊び
-   ・包み紙: 板のまわりに銀紙、月の名前は紙のスリーブに印刷したように
-   ・曜日: 丸いボタンではなく、板の上のふちに刻まれた文字に
-   ・かじった跡: 右下の角を、ひと口かじったように欠けさせる
-   ・味: 写真のある日はホワイトチョコ、交換した日はキャラメル(今日はいちご)
-   ========================================= */
-
-/* --- 包み紙: 銀紙 --- */
-.calendar-container {
-  position: relative;
-  border: 10px solid transparent;
-  background:
-    linear-gradient(160deg, #6a3f2a, var(--choco-dark) 55%, var(--choco-deep)) padding-box,
-    /* しわしわの銀紙(細かい斜めの光と影を重ねる) */
-    repeating-linear-gradient(118deg, rgba(255,255,255,.55) 0 3px, rgba(255,255,255,0) 3px 9px) border-box,
-    repeating-linear-gradient(32deg, rgba(0,0,0,.12) 0 2px, rgba(0,0,0,0) 2px 13px) border-box,
-    linear-gradient(135deg, #f4f4f6, #b9bcc4 30%, #eceef2 52%, #a7abb4 75%, #e3e5ea) border-box;
-  border-radius: 22px;
-}
-
-/* --- 包み紙: 紙のスリーブ(月の名前と、前の月・次の月) --- */
-.calendar-nav {
-  position: relative;
-  margin: -16px -26px 16px;            /* 板からはみ出して巻いているように見せる */
-  padding: 14px 30px;
-  border-radius: 4px;
-  background:
-    repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 14px, rgba(255,255,255,0) 14px 28px),
-    linear-gradient(180deg, #ffc1d6, #ff9dbf);
-  box-shadow:
-    0 3px 0 #d9648f,
-    0 8px 12px rgba(58, 27, 14, 0.35);
-}
-/* スリーブの下のふちのギザギザ(紙を切った跡) */
-.calendar-nav::after {
-  content: "";
-  position: absolute;
-  left: 0; right: 0; bottom: -8px;
-  height: 8px;
-  background: radial-gradient(circle at 6px 0, #ff9dbf 6px, transparent 6.5px) 0 0 / 12px 8px repeat-x;
-}
-.calendar-title {
-  padding: 4px 22px;
-  border: 3px double #fff;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.25);
-  color: #fff;
-  letter-spacing: .08em;
-  text-shadow: 0 2px 0 #d9648f;
-}
-
-/* --- 曜日: 板の上のふちに刻まれた文字 --- */
-.calendar-weekdays {
-  gap: 0;
-  margin-bottom: 3px;
-  border: clamp(4px, .8vw, 9px) solid;
-  border-color: #8a5a40 #4d2a19 #3f210f #7a4c34;     /* マスと同じ、ふちが斜めに削れた形 */
-  border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(180deg, #6e4230, #5c3523);
-}
-.calendar-weekdays div {
-  margin: 0;
-  padding: 6px 0;
-  border-radius: 0;
-  background: none;
-  color: #e9c7a6;                                    /* 型で浮き出たような明るい文字 */
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .6), 0 -1px 0 rgba(255, 235, 215, .25);
-}
-.calendar-weekdays .sun { color: #ffb0c8; }
-.calendar-weekdays .sat { color: #b3cdff; }
-
-/* --- かじった跡: 右下の角を、歯形のように丸く欠けさせる --- */
-.calendar-container {
-  --bite: clamp(44px, 9vw, 130px);
-  -webkit-mask:
-    radial-gradient(circle at 100% 100%, transparent var(--bite), #000 calc(var(--bite) + 1px)),
-    radial-gradient(circle at calc(100% - var(--bite) * 1.15) 100%, transparent calc(var(--bite) * .42), #000 calc(var(--bite) * .42 + 1px)),
-    radial-gradient(circle at 100% calc(100% - var(--bite) * 1.15), transparent calc(var(--bite) * .42), #000 calc(var(--bite) * .42 + 1px));
-  -webkit-mask-composite: source-in;
-          mask:
-    radial-gradient(circle at 100% 100%, transparent var(--bite), #000 calc(var(--bite) + 1px)),
-    radial-gradient(circle at calc(100% - var(--bite) * 1.15) 100%, transparent calc(var(--bite) * .42), #000 calc(var(--bite) * .42 + 1px)),
-    radial-gradient(circle at 100% calc(100% - var(--bite) * 1.15), transparent calc(var(--bite) * .42), #000 calc(var(--bite) * .42 + 1px));
-          mask-composite: intersect;
-}
-
-/* --- 味: 写真のある日はホワイトチョコ --- */
-.calendar-day.has-photo {
-  --face-top:    #fffaf2;
-  --face-left:   #f6e8d4;
-  --face-right:  #d8c2a4;
-  --face-bottom: #c9b08f;
-  background: #f3e3cc;
-}
-/* --- 味: 友達と交換した日はキャラメル --- */
-.calendar-day.exchanged {
-  --face-top:    #f2b765;
-  --face-left:   #e3a24c;
-  --face-right:  #b0701f;
-  --face-bottom: #995e16;
-  background: linear-gradient(150deg, #dd9a45, #c9842f);
-}
-.calendar-day.exchanged .day-num { color: #8a5210; text-shadow: 0 -1px 0 rgba(90,50,0,.5), 0 1px 0 rgba(255,235,200,.5); }
-
-
-/* =========================================
    スマホ(狭い画面)
    ========================================= */
 @media (max-width: 600px) {
@@ -569,7 +463,6 @@ main {
   .home-logo      { height: 80px; }
 
   .calendar-container { padding: 12px; }
-  .calendar-nav       { margin: -12px -22px 12px; padding: 10px 16px; }   /* 板の余白が狭いぶん、スリーブのはみ出しも合わせる */
   .calendar-title     { font-size: 22px; }
   .calendar-nav button {
     width: 52px;
