@@ -28,6 +28,27 @@ async function migrateUserCode(conn) {
   console.log('migrated users: added user_code');
 }
 
+// posts に exchanged_with_user_id 列がない既存DBに追加する。
+// すでに交換済みの投稿は、承認済みの交換申請(shared_posts)から相手を割り出して埋める
+async function migrateExchangedUserId(conn) {
+  const [cols] = await conn.query("SHOW COLUMNS FROM posts LIKE 'exchanged_with_user_id'");
+  if (cols.length) return;
+  await conn.query(`ALTER TABLE posts ADD COLUMN exchanged_with_user_id INT NULL AFTER exchanged_with,
+    ADD CONSTRAINT fk_posts_exchanged_user FOREIGN KEY (exchanged_with_user_id) REFERENCES users(id) ON DELETE SET NULL`);
+  // 申請を送った側の投稿: 相手は受け取った人
+  await conn.query(`UPDATE posts p JOIN shared_posts sp ON sp.post_id = p.id AND sp.status = 'accepted'
+    SET p.exchanged_with_user_id = sp.receiver_id
+    WHERE p.exchanged_with IS NOT NULL`);
+  // 承認した側の投稿: 申請元の投稿と同じ日の、受け取った人の交換済み投稿。相手は送った人
+  await conn.query(`UPDATE posts m
+    JOIN shared_posts sp ON sp.receiver_id = m.user_id AND sp.status = 'accepted'
+    JOIN posts t ON t.id = sp.post_id AND DATE(t.created_at) = DATE(m.created_at)
+    JOIN users s ON s.id = sp.sender_id AND s.username = m.exchanged_with
+    SET m.exchanged_with_user_id = sp.sender_id
+    WHERE m.exchanged_with IS NOT NULL AND m.exchanged_with_user_id IS NULL`);
+  console.log('migrated posts: added exchanged_with_user_id');
+}
+
 (async () => {
   const conn = await mysql.createConnection({ ...dbConfig, multipleStatements: true, charset: 'utf8mb4' });
   for (const f of ['schema.sql', 'seed.sql']) {
@@ -36,6 +57,7 @@ async function migrateUserCode(conn) {
   }
   await migrate(conn);
   await migrateUserCode(conn);
+  await migrateExchangedUserId(conn);
   const [sharedPostColumns] = await conn.query("SHOW COLUMNS FROM shared_posts LIKE 'status'");
   if (!sharedPostColumns.length) {
     await conn.query(

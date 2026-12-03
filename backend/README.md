@@ -10,7 +10,7 @@ GRANT ALL ON pikunikki.* TO 'pikunikki'@'localhost';
 cd backend
 npm install
 cp .env.example .env   # DB接続情報を編集
-npm run db:init        # テーブル作成 + キャラ初期データ(旧スキーマのDBは email・user_code 列を自動追加。既存ユーザーのIDは user<番号>)
+npm run db:init        # テーブル作成 + キャラ初期データ(旧スキーマのDBは email・user_code・exchanged_with_user_id 列を自動追加。既存ユーザーのIDは user<番号>)
 npm start              # http://localhost:3000
 ```
 

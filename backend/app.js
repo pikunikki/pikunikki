@@ -54,14 +54,19 @@ const auth = wrap(async (req, res, next) => {
   res.status(401).json({ error: 'ログインが必要です' });
 });
 
-// exchanged / fromName: 友達と内容を交換した投稿かどうか(posts.exchanged_with に相手のニックネームが入る)
+// 投稿を取り出すときは、交換相手の今のニックネーム(partner_name)も一緒に引く
+const SELECT_POSTS = `SELECT p.*, x.username AS partner_name
+  FROM posts p LEFT JOIN users x ON x.id = p.exchanged_with_user_id`;
+
+// exchanged / fromName: 友達と内容を交換した投稿かどうかと、交換相手の名前。
+// 名前は相手の今のニックネーム。相手が退会していたら、交換したときに保存した名前(exchanged_with)を使う
 const toPost = (p) => ({
   id: p.id,
   text: p.text,
   photo: p.photo_path ? '/uploads/' + p.photo_path : null,
   date: p.created_at,
   exchanged: !!p.exchanged_with,
-  fromName: p.exchanged_with || null,
+  fromName: p.exchanged_with ? (p.partner_name || p.exchanged_with) : null,
 });
 
 app.get('/api/characters', wrap(async (req, res) => {
@@ -173,7 +178,22 @@ app.delete('/api/me', auth, wrap(async (req, res) => {
   if (!(await checkPassword(req.user.id, req.body?.password)))
     return res.status(403).json({ error: 'パスワードが違います' });
   const [photos] = await pool.query('SELECT photo_path FROM posts WHERE user_id = ? AND photo_path IS NOT NULL', [req.user.id]);
-  await pool.query('DELETE FROM users WHERE id = ?', [req.user.id]);
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    // 交換した相手の日記には、退会したとわかる名前を残す(ユーザー番号は外部キーで NULL になる)
+    await conn.query(
+      `UPDATE posts SET exchanged_with = CONCAT(LEFT(?, 44), '(退会済み)') WHERE exchanged_with_user_id = ?`,
+      [req.user.username, req.user.id]
+    );
+    await conn.query('DELETE FROM users WHERE id = ?', [req.user.id]);
+    await conn.commit();
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
   // 自分の投稿の画像ファイルも消す(消せなくても退会は完了しているので無視)
   for (const { photo_path } of photos) fs.unlink(path.join(UPLOAD_DIR, path.basename(photo_path)), () => {});
   res.clearCookie('session');
@@ -545,7 +565,7 @@ app.post('/api/shared-post-requests/:id/:action', auth, wrap(async (req, res) =>
 
     // 2つの投稿をIDの小さい順にロック(デッドロック防止)
     const [posts] = await conn.query(
-      `SELECT p.id, p.user_id, p.text, p.photo_path, p.exchanged_with, u.username
+      `SELECT p.id, p.user_id, p.text, p.photo_path, p.exchanged_with, u.username, u.id AS owner_id
        FROM posts p JOIN users u ON u.id = p.user_id
        WHERE p.id IN (?, ?) ORDER BY p.id FOR UPDATE`,
       [senderPostId, myPostId]
@@ -564,12 +584,12 @@ app.post('/api/shared-post-requests/:id/:action', auth, wrap(async (req, res) =>
 
     // 入れ替え: 相手の投稿には自分の内容、自分の投稿には相手の内容
     await conn.query(
-      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ? WHERE id = ?`,
-      [mine.text, mine.photo_path, mine.username, theirs.id]
+      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ?, exchanged_with_user_id = ? WHERE id = ?`,
+      [mine.text, mine.photo_path, mine.username, mine.owner_id, theirs.id]
     );
     await conn.query(
-      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ? WHERE id = ?`,
-      [theirs.text, theirs.photo_path, theirs.username, mine.id]
+      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ?, exchanged_with_user_id = ? WHERE id = ?`,
+      [theirs.text, theirs.photo_path, theirs.username, theirs.owner_id, mine.id]
     );
 
     // この申請を承認済みに。内容が変わるので、2つの投稿に残っている他の保留中の申請は拒否にする
@@ -597,9 +617,9 @@ app.post('/api/shared-post-requests/:id/:action', auth, wrap(async (req, res) =>
 // 自分の投稿だけを返す(交換した日は、相手の内容に入れ替わった状態で返る)
 app.get('/api/posts', auth, wrap(async (req, res) => {
   const [rows] = await pool.query(
-    `SELECT * FROM posts
-     WHERE user_id = ?
-     ORDER BY created_at DESC, id DESC`,
+    `${SELECT_POSTS}
+     WHERE p.user_id = ?
+     ORDER BY p.created_at DESC, p.id DESC`,
     [req.user.id]
   );
 
@@ -615,7 +635,7 @@ app.post('/api/posts', auth, upload.single('photo'), wrap(async (req, res) => {
   }
   const [r] = await pool.query('INSERT INTO posts (user_id, text, photo_path) VALUES (?, ?, ?)',
     [req.user.id, text, req.file ? req.file.filename : null]);
-  const [[row]] = await pool.query('SELECT * FROM posts WHERE id = ?', [r.insertId]);
+  const [[row]] = await pool.query(`${SELECT_POSTS} WHERE p.id = ?`, [r.insertId]);
   res.status(201).json(toPost(row));
 }));
 
@@ -628,7 +648,7 @@ app.put('/api/posts/:id/photo', auth, upload.single('photo'), wrap(async (req, r
     return res.status(404).json({ error: '投稿が見つかりません' });
   }
   await pool.query('UPDATE posts SET photo_path = ? WHERE id = ?', [req.file.filename, row.id]);
-  const [[updated]] = await pool.query('SELECT * FROM posts WHERE id = ?', [row.id]);
+  const [[updated]] = await pool.query(`${SELECT_POSTS} WHERE p.id = ?`, [row.id]);
   res.json(toPost(updated));
 }));
 
