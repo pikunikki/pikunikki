@@ -460,6 +460,38 @@ app.get('/api/shared-post-requests', auth, wrap(async (req, res) => {
   })));
 }));
 
+// 自分が送った交換申請と、その後の状態(新しい順)
+//   status: 'pending'(承認待ち) | 'accepted'(交換済み) | 'rejected'(拒否された)
+//   ほかの友達と先に交換が成立して自動で取り消されたものは 'cancelled' として返す
+app.get('/api/sent-share-requests', auth, wrap(async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT sp.post_id AS postId, sp.receiver_id AS receiverId, sp.status, sp.created_at AS sentAt,
+            p.created_at AS postDate, p.exchanged_with IS NOT NULL AS postExchanged,
+            u.username AS receiverName, u.user_code AS receiverUserId, u.character_id AS receiverCharacter
+     FROM shared_posts sp
+     JOIN posts p ON p.id = sp.post_id
+     JOIN users u ON u.id = sp.receiver_id
+     WHERE sp.sender_id = ?
+     ORDER BY sp.created_at DESC, sp.post_id DESC, sp.receiver_id`,
+    [req.user.id]
+  );
+  res.json(rows.map(({ postExchanged, ...r }) => ({
+    ...r,
+    status: r.status === 'rejected' && postExchanged ? 'cancelled' : r.status,
+  })));
+}));
+
+// 自分が送った、承認待ちの交換申請を取り消す
+app.delete('/api/sent-share-requests/:postId/:receiverId', auth, wrap(async (req, res) => {
+  const [r] = await pool.query(
+    `DELETE FROM shared_posts
+     WHERE post_id = ? AND receiver_id = ? AND sender_id = ? AND status = 'pending'`,
+    [Number(req.params.postId), Number(req.params.receiverId), req.user.id]
+  );
+  if (!r.affectedRows) return res.status(404).json({ error: '取り消せる交換申請が見つかりません(すでに返事が来ているかもしれません)' });
+  res.json({ ok: true });
+}));
+
 // 交換申請への返事。
 //   reject: 拒否するだけ
 //   accept: 申請元の投稿と同じ日の自分の投稿と、「日記の文章」と「写真」を入れ替える

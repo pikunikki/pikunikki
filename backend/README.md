@@ -56,5 +56,7 @@ rm uploads/*           # 投稿した画像も消す場合
 | POST | /api/friend-requests | `{receiverId}` 友達申請を送る |
 | POST | /api/friend-requests/:id/accept | 申請を承認(友達になる) |
 | POST | /api/friend-requests/:id/reject | 申請を拒否 |
+| GET | /api/sent-share-requests | 自分が送った日記の交換申請と状態 `status`: pending(承認待ち) / accepted(交換済み) / rejected(拒否) / cancelled(ほかの友達と交換したので取り消し) |
+| DELETE | /api/sent-share-requests/:postId/:receiverId | 承認待ちの交換申請を取り消す |
 
 `frontend/` を静的配信しているので、`http://localhost:3000/` で開けば同一オリジンでCookieが使えます。

@@ -133,6 +133,14 @@
       <ul class="people" id="requests-list"></ul>
       <p class="msg" id="requests-msg" role="status"></p>
     </section>
+
+    <!-- 自分が送った日記の交換申請と、その後の状態 -->
+    <section class="card sent-card">
+      <h2 class="card-title">送った交換申請</h2>
+      <ul class="people sent-list" id="sent-list"></ul>
+      <p class="empty" id="sent-empty" hidden>まだ交換申請を送っていません。ホームの日記の本から「友達と交換する」で送れます。</p>
+      <p class="msg" id="sent-msg" role="status"></p>
+    </section>
   </main>
 
 <script src="app.js"></script>
@@ -249,6 +257,7 @@ $('friends-list').addEventListener('click', (e) => {
   try { removeFriend(id); } catch (err) { $('friends-msg').textContent = err.message; return; }
   $('friends-msg').textContent = `${name}さんを友達から削除しました`;
   renderFriends();
+  renderSent(); // 返事待ちの交換申請も取り消されるため
 });
 
 $('add-friend-btn').onclick = () => {
@@ -282,9 +291,36 @@ $('search-results').addEventListener('click', (e) => {
   }
 });
 
+// ---- 送った交換申請 ----
+const dayText = (d) => { const t = new Date(d); return `${t.getFullYear()}年${t.getMonth() + 1}月${t.getDate()}日`; };
+
+function renderSent() {
+  const sent = getSentShareRequests();
+  $('sent-empty').hidden = sent.length > 0;
+  $('sent-list').innerHTML = sent.map((s) => personHtml(
+    { username: s.receiverName, userId: s.receiverUserId, character: s.receiverCharacter },
+    `<span class="sent-info"><span class="sent-day">${dayText(s.postDate)}の日記</span>` +
+    `<span class="status-badge status-${s.status}">${SHARE_STATUS_LABEL[s.status] || s.status}</span>` +
+    (s.status === 'pending'
+      ? `<button type="button" class="pill-btn sub" data-cancel-post="${s.postId}" data-cancel-to="${s.receiverId}">取り消す</button>`
+      : '') +
+    `</span>`)).join('');
+}
+
+$('sent-list').addEventListener('click', (e) => {
+  const postId = Number(e.target.dataset.cancelPost);
+  const to = Number(e.target.dataset.cancelTo);
+  if (!postId || !to) return;
+  if (!confirm('この交換申請を取り消しますか?')) return;
+  try { cancelShareRequest(postId, to); } catch (err) { $('sent-msg').textContent = err.message; renderSent(); return; }
+  $('sent-msg').textContent = '交換申請を取り消しました';
+  renderSent();
+});
+
 showMe();
 renderRequests();
 renderFriends();
+renderSent();
 </script>
 </body>
 </html>

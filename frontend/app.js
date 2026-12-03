@@ -150,6 +150,28 @@ const answerShareRequest = (requestId, action) => {
   if (!r.ok) throw new Error((r.data && r.data.error) || '交換申請の処理に失敗しました');
 };
 
+// 自分が送った交換申請 [{ postId, receiverId, receiverName, receiverUserId, receiverCharacter, postDate, sentAt, status }]
+//   status: 'pending'(承認待ち) | 'accepted'(交換済み) | 'rejected'(拒否された) | 'cancelled'(ほかの友達と交換したので取り消し)
+const getSentShareRequests = () => {
+  if (DEMO_MODE) return [];
+  const r = api('GET', '/api/sent-share-requests');
+  return r.ok ? r.data : [];
+};
+
+const SHARE_STATUS_LABEL = {
+  pending: '承認待ち',
+  accepted: '交換済み',
+  rejected: '拒否されました',
+  cancelled: 'ほかの友達と交換したので取り消し',
+};
+
+// 承認待ちの交換申請を取り消す
+function cancelShareRequest(postId, receiverId) {
+  if (DEMO_MODE) return;
+  const r = api('DELETE', `/api/sent-share-requests/${encodeURIComponent(postId)}/${encodeURIComponent(receiverId)}`);
+  if (!r.ok) throw new Error((r.data && r.data.error) || '取り消しに失敗しました');
+}
+
 function dataUrlToBlob(url) {
   const [head, b64] = url.split(',');
   const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
