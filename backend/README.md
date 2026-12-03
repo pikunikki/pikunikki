@@ -53,6 +53,7 @@ rm uploads/*           # 投稿した画像も消す場合
 | DELETE | /api/friends/:id | 友達削除(お互いの一覧から消える・未返事の日記交換申請も取り消し) |
 | GET | /api/users/search?userId= | IDで検索(完全一致・自分以外) |
 | GET | /api/friend-requests | 自分宛ての未承認の友達申請 |
+| GET | /api/friend-requests/sent | 自分が送った、まだ返事のない友達申請(送った申請先) |
 | POST | /api/friend-requests | `{receiverId}` 友達申請を送る |
 | POST | /api/friend-requests/:id/accept | 申請を承認(友達になる) |
 | POST | /api/friend-requests/:id/reject | 申請を拒否 |

@@ -293,6 +293,13 @@ function sendFriendRequest(userId) {
   if (!r.ok) throw new Error((r.data && r.data.error) || '申請に失敗しました');
 }
 
+// 自分が送った、まだ返事のない友達申請 [{ id, username, userId, character }]
+function getSentFriendRequests() {
+  if (DEMO_MODE) return DEMO_USERS.filter((u) => demoGet('sentRequests', []).includes(u.id) && !demoGet('friends', []).includes(u.id));
+  const r = api('GET', '/api/friend-requests/sent');
+  return r.ok ? r.data : [];
+}
+
 // 自分宛ての未承認の申請 [{ id, username, character }]
 function getFriendRequests() {
   if (DEMO_MODE) { // デモは「ゆず」から申請が届いている状態から始まる

@@ -282,6 +282,19 @@ app.get('/api/friend-requests', auth, wrap(async (req, res) => {
   res.json(rows);
 }));
 
+// 自分が送った、まだ返事のない友達申請(送った申請先)
+app.get('/api/friend-requests/sent', auth, wrap(async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT fr.id, u.username, u.user_code AS userId, u.character_id AS \`character\`
+     FROM friend_requests fr
+     JOIN users u ON u.id = fr.receiver_id
+     WHERE fr.sender_id = ? AND fr.status = 'pending'
+     ORDER BY fr.created_at DESC, fr.id DESC`,
+    [req.user.id]
+  );
+  res.json(rows);
+}));
+
 app.post('/api/friend-requests/:id/reject', auth, wrap(async (req, res) => {
   const [r] = await pool.query(
     `UPDATE friend_requests SET status = 'rejected'
