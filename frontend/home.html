@@ -236,6 +236,9 @@
             + (withPhoto ? `<img src="${withPhoto.photo}" alt="" loading="lazy">` : '')
             + `<span class="day-num">${d}</span></div>`;
     }
+    // 最後の週の残りも、数字なしのチョコのブロックで埋める(板チョコに穴があかないように)
+    const trailing = (7 - (firstDay + lastDate) % 7) % 7;
+    for (let i = 0; i < trailing; i++) html += '<div class="calendar-day empty"></div>';
     $('calendar').innerHTML = html;
     $('day-posts').innerHTML = '';
   }
