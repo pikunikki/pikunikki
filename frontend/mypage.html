@@ -123,6 +123,7 @@
       </div>
 
       <ul class="people" id="friends-list"></ul>
+      <p class="msg" id="friends-msg" role="status"></p>
       <p class="empty" id="friends-empty" hidden>まだ友達がいません。「友達追加」から探してみよう。</p>
     </section>
 
@@ -217,7 +218,8 @@ const personHtml = (p, actions = '') =>
 
 function renderFriends() {
   const friends = getFriends();
-  $('friends-list').innerHTML = friends.map((f) => personHtml(f)).join('');
+  $('friends-list').innerHTML = friends.map((f) => personHtml(f,
+    `<span class="person-actions"><button type="button" class="pill-btn sub" data-remove="${f.id}" data-name="${escapeHtml(f.username)}">削除</button></span>`)).join('');
   $('friends-empty').hidden = friends.length > 0;
 }
 
@@ -236,6 +238,16 @@ $('requests-list').addEventListener('click', (e) => {
   try { answerFriendRequest(id, Boolean(accept)); } catch (err) { $('requests-msg').textContent = err.message; return; }
   $('requests-msg').textContent = '';
   renderRequests();
+  renderFriends();
+});
+
+$('friends-list').addEventListener('click', (e) => {
+  const id = Number(e.target.dataset.remove);
+  if (!id) return;
+  const name = e.target.dataset.name;
+  if (!confirm(`${name}さんを友達から削除しますか?\nお互いの友達一覧から消えて、まだ返事をしていない日記の交換申請も取り消されます。`)) return;
+  try { removeFriend(id); } catch (err) { $('friends-msg').textContent = err.message; return; }
+  $('friends-msg').textContent = `${name}さんを友達から削除しました`;
   renderFriends();
 });
 

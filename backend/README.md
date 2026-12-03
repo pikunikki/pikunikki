@@ -50,6 +50,7 @@ rm uploads/*           # 投稿した画像も消す場合
 | PUT | /api/me/password | `{currentPassword,newPassword}` パスワード変更。ほかの端末のログインは切れる |
 | DELETE | /api/me | `{password}` 退会。投稿・友達・申請・画像も消える |
 | GET | /api/friends | 友達一覧 `[{id,username,userId,character}]` |
+| DELETE | /api/friends/:id | 友達削除(お互いの一覧から消える・未返事の日記交換申請も取り消し) |
 | GET | /api/users/search?userId= | IDで検索(完全一致・自分以外) |
 | GET | /api/friend-requests | 自分宛ての未承認の友達申請 |
 | POST | /api/friend-requests | `{receiverId}` 友達申請を送る |

@@ -196,6 +196,46 @@ app.get('/api/friends', auth, wrap(async (req, res) => {
   res.json(rows);
 }));
 
+// 友達削除(マイページ)。お互いの友達一覧から消える。
+//   ・友達申請の記録も消す(残っていると、もう一度申請したときに「申請済み」になるため)
+//   ・2人の間の、まだ返事をしていない日記の交換申請も取り消す(交換済みの日記はそのまま)
+app.delete('/api/friends/:id', auth, wrap(async (req, res) => {
+  const friendId = Number(req.params.id);
+  if (!Number.isInteger(friendId) || friendId <= 0) return res.status(400).json({ error: '入力が不正です' });
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [r] = await conn.query(
+      `DELETE FROM friendships
+       WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)`,
+      [req.user.id, friendId, friendId, req.user.id]
+    );
+    if (!r.affectedRows) {
+      await conn.rollback();
+      return res.status(404).json({ error: '友達が見つかりません' });
+    }
+    await conn.query(
+      `DELETE FROM friend_requests
+       WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)`,
+      [req.user.id, friendId, friendId, req.user.id]
+    );
+    await conn.query(
+      `DELETE FROM shared_posts
+       WHERE status = 'pending'
+         AND ((sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?))`,
+      [req.user.id, friendId, friendId, req.user.id]
+    );
+    await conn.commit();
+    res.json({ ok: true });
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}));
+
 // IDで友達検索(完全一致・大文字小文字は区別しない)
 app.get('/api/users/search', auth, wrap(async (req, res) => {
   const code = normalizeUserId(req.query.userId);

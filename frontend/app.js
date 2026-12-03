@@ -238,6 +238,17 @@ function getFriends() {
   return r.ok ? r.data : [];
 }
 
+// 友達削除。id は getFriends() の id
+function removeFriend(id) {
+  if (DEMO_MODE) {
+    demoSet('friends', demoGet('friends', []).filter((f) => f !== id));
+    demoSet('sentRequests', demoGet('sentRequests', []).filter((f) => f !== id)); // もう一度申請できるように
+    return;
+  }
+  const r = api('DELETE', `/api/friends/${encodeURIComponent(id)}`);
+  if (!r.ok) throw new Error((r.data && r.data.error) || '友達の削除に失敗しました');
+}
+
 // IDの完全一致で検索(大文字小文字は区別しない・自分は除く)
 function searchUsers(userId) {
   const code = userId.trim().toLowerCase();
