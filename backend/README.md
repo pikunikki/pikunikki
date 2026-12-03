@@ -46,6 +46,9 @@ rm uploads/*           # 投稿した画像も消す場合
 | GET | /api/posts | 自分の投稿一覧(要ログイン) |
 | POST | /api/posts | multipart: `text`(必須), `photo`(任意, 5MBまで) |
 | PUT | /api/me/character | `{character}` キャラ変更 |
+| PUT | /api/me/name | `{nickname}` ニックネーム変更(1〜50文字) |
+| PUT | /api/me/password | `{currentPassword,newPassword}` パスワード変更。ほかの端末のログインは切れる |
+| DELETE | /api/me | `{password}` 退会。投稿・友達・申請・画像も消える |
 | GET | /api/friends | 友達一覧 `[{id,username,userId,character}]` |
 | GET | /api/users/search?userId= | IDで検索(完全一致・自分以外) |
 | GET | /api/friend-requests | 自分宛ての未承認の友達申請 |

@@ -138,6 +138,48 @@ app.put('/api/me/character', auth, wrap(async (req, res) => {
   res.json({ character });
 }));
 
+// パスワードが本人のものか確かめる(プロフィール編集の確認用)
+async function checkPassword(userId, password) {
+  if (typeof password !== 'string') return false;
+  const [[u]] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [userId]);
+  if (!u) return false;
+  return bcrypt.compare(password, u.password_hash);
+}
+
+// ニックネーム変更(マイページ)
+app.put('/api/me/name', auth, wrap(async (req, res) => {
+  const name = typeof req.body?.nickname === 'string' ? req.body.nickname.trim() : '';
+  if (!name || name.length > 50) return res.status(400).json({ error: 'ニックネームは1〜50文字です' });
+  await pool.query('UPDATE users SET username = ? WHERE id = ?', [name, req.user.id]);
+  res.json({ username: name });
+}));
+
+// パスワード変更(マイページ)。今のパスワードで本人確認し、ほかの端末のログインは切る
+app.put('/api/me/password', auth, wrap(async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (typeof newPassword !== 'string' || newPassword.length < 4 || newPassword.length > 72)
+    return res.status(400).json({ error: '新しいパスワードが不正です' });
+  if (!(await checkPassword(req.user.id, currentPassword)))
+    return res.status(403).json({ error: '今のパスワードが違います' });
+  const hash = await bcrypt.hash(newPassword, 10);
+  await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.user.id]);
+  await pool.query('DELETE FROM sessions WHERE user_id = ? AND token <> ?', [req.user.id, req.cookies.session]);
+  res.json({ ok: true });
+}));
+
+// 退会(マイページ)。パスワードで本人確認してから、ユーザーを消す。
+// 投稿・セッション・友達・申請は外部キーの ON DELETE CASCADE で一緒に消える
+app.delete('/api/me', auth, wrap(async (req, res) => {
+  if (!(await checkPassword(req.user.id, req.body?.password)))
+    return res.status(403).json({ error: 'パスワードが違います' });
+  const [photos] = await pool.query('SELECT photo_path FROM posts WHERE user_id = ? AND photo_path IS NOT NULL', [req.user.id]);
+  await pool.query('DELETE FROM users WHERE id = ?', [req.user.id]);
+  // 自分の投稿の画像ファイルも消す(消せなくても退会は完了しているので無視)
+  for (const { photo_path } of photos) fs.unlink(path.join(UPLOAD_DIR, path.basename(photo_path)), () => {});
+  res.clearCookie('session');
+  res.json({ ok: true });
+}));
+
 app.get('/api/friends', auth, wrap(async (req, res) => {
   const [rows] = await pool.query(
     `SELECT u.id, u.username, u.user_code AS userId, u.character_id AS \`character\`

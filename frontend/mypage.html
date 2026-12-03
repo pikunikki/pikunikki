@@ -53,6 +53,58 @@
       </div>
     </section>
 
+    <!-- プロフィール編集(ニックネーム・パスワード・退会) -->
+    <section class="card edit-card">
+      <div class="friends-head">
+        <h2 class="card-title">プロフィール編集</h2>
+        <button type="button" class="pill-btn" id="edit-toggle" aria-expanded="false" aria-controls="edit-body">ひらく</button>
+      </div>
+
+      <div id="edit-body" hidden>
+        <div class="edit-grid">
+          <form class="panel edit-form" id="name-form">
+            <h3 class="sub-title">ニックネーム変更</h3>
+            <label class="field">新しいニックネーム
+              <input type="text" id="new-name" maxlength="50" required autocomplete="nickname">
+            </label>
+            <button type="submit" class="pill-btn">変更する</button>
+            <p class="msg" id="name-msg" role="status"></p>
+          </form>
+
+          <form class="panel edit-form" id="password-form">
+            <h3 class="sub-title">パスワード変更</h3>
+            <label class="field">今のパスワード
+              <input type="password" id="current-password" required autocomplete="current-password">
+            </label>
+            <label class="field">新しいパスワード(8文字以上)
+              <input type="password" id="new-password" minlength="8" required autocomplete="new-password">
+            </label>
+            <label class="field">新しいパスワード(確認)
+              <input type="password" id="new-password2" minlength="8" required autocomplete="new-password">
+            </label>
+            <button type="submit" class="pill-btn">変更する</button>
+            <p class="msg" id="password-msg" role="status"></p>
+          </form>
+        </div>
+
+        <div class="panel danger-zone">
+          <h3 class="sub-title">退会</h3>
+          <p class="danger-note">退会すると、日記・写真・友達・交換申請がすべて消えます。元に戻せません。</p>
+          <button type="button" class="pill-btn danger-btn" id="delete-open">退会する</button>
+          <form class="edit-form" id="delete-form" hidden>
+            <label class="field">確認のためパスワードを入力
+              <input type="password" id="delete-password" required autocomplete="current-password">
+            </label>
+            <div class="person-actions">
+              <button type="submit" class="pill-btn danger-btn">退会を確定する</button>
+              <button type="button" class="pill-btn sub" id="delete-cancel">やめる</button>
+            </div>
+            <p class="msg" id="delete-msg" role="status"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
     <!-- 友達 -->
     <section class="card friends-card">
       <div class="friends-head">
@@ -116,6 +168,47 @@ CHARACTERS.forEach((c) => {
     showMe();
   };
   $('char-row').appendChild(b);
+});
+
+// ---- プロフィール編集 ----
+$('edit-toggle').onclick = () => {
+  const open = $('edit-body').hidden;
+  $('edit-body').hidden = !open;
+  $('edit-toggle').setAttribute('aria-expanded', String(open));
+  $('edit-toggle').textContent = open ? 'とじる' : 'ひらく';
+  if (open) { $('new-name').value = me()?.username || ''; $('new-name').focus(); }
+};
+
+$('name-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  try { changeNickname($('new-name').value); } catch (err) { $('name-msg').textContent = err.message; return; }
+  $('name-msg').textContent = 'ニックネームを変更しました';
+  showMe();
+});
+
+$('password-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const next = $('new-password').value;
+  if (next !== $('new-password2').value) { $('password-msg').textContent = '新しいパスワードが確認用と一致しません'; return; }
+  try { await changePassword($('current-password').value, next); } catch (err) { $('password-msg').textContent = err.message; return; }
+  e.target.reset();
+  $('password-msg').textContent = 'パスワードを変更しました';
+});
+
+const showDeleteForm = (show) => {
+  $('delete-form').hidden = !show;
+  $('delete-open').hidden = show;
+  $('delete-msg').textContent = '';
+  $('delete-password').value = '';
+  if (show) $('delete-password').focus();
+};
+$('delete-open').onclick = () => showDeleteForm(true);
+$('delete-cancel').onclick = () => showDeleteForm(false);
+
+$('delete-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!confirm('本当に退会しますか?日記や友達はすべて消えて、元に戻せません。')) return;
+  try { await deleteAccount($('delete-password').value); } catch (err) { $('delete-msg').textContent = err.message; }
 });
 
 // ---- 友達 ----

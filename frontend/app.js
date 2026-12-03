@@ -197,6 +197,40 @@ function setCharacter(id) {
   meCache = undefined;
 }
 
+// ---- プロフィール編集(マイページ) ----
+function changeNickname(nickname) {
+  const name = nickname.trim();
+  if (!name) throw new Error('ニックネームを入力してください');
+  if (name.length > 50) throw new Error('ニックネームは50文字までです');
+  if (DEMO_MODE) { demoSet('name', name); return; }
+  const r = api('PUT', '/api/me/name', { nickname: name });
+  if (!r.ok) throw new Error((r.data && r.data.error) || 'ニックネームの変更に失敗しました');
+  meCache = undefined;
+}
+
+// 引数は入力されたままのパスワード(送る前に SHA-256 にする)
+async function changePassword(currentPassword, newPassword) {
+  if (newPassword.length < 8) throw new Error('新しいパスワードは8文字以上にしてください');
+  if (DEMO_MODE) return; // デモにはパスワードが無い
+  const r = api('PUT', '/api/me/password', {
+    currentPassword: await sha256(currentPassword),
+    newPassword: await sha256(newPassword),
+  });
+  if (!r.ok) throw new Error((r.data && r.data.error) || 'パスワードの変更に失敗しました');
+}
+
+// 退会。成功したらログイン画面へ
+async function deleteAccount(password) {
+  if (DEMO_MODE) {
+    Object.keys(localStorage).filter((k) => k.startsWith('demo.')).forEach((k) => localStorage.removeItem(k));
+  } else {
+    const r = api('DELETE', '/api/me', { password: await sha256(password) });
+    if (!r.ok) throw new Error((r.data && r.data.error) || '退会に失敗しました');
+  }
+  meCache = undefined;
+  location.href = 'login.html';
+}
+
 // 友達一覧 [{ id, username, character }]
 function getFriends() {
   if (DEMO_MODE) return DEMO_USERS.filter((u) => demoGet('friends', []).includes(u.id));

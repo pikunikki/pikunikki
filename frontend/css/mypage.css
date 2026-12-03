@@ -131,6 +131,21 @@ main {
 
 .empty { margin: 0; text-align: center; color: var(--text-sub); }
 
+/* ---- プロフィール編集 ---- */
+.edit-card .friends-head { margin-bottom: 0; }
+#edit-body { margin-top: 14px; }
+#edit-toggle { background: var(--chocolate); color: #fff; border-color: var(--chocolate); box-shadow: 0 3px 0 #3a1b0e, 0 4px 6px rgba(0, 0, 0, .2); }
+.edit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.edit-grid .panel { margin-bottom: 0; }
+.edit-form { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; width: 100%; font-size: .85rem; font-weight: bold; }
+.field input { width: 100%; padding: 8px 14px; border: 2px solid var(--chocolate); border-radius: 999px; font-size: 1rem; font-weight: normal; background: #fff; }
+.edit-form .msg { margin-top: 0; }
+
+.danger-zone { margin: 16px 0 0; background: #fff0f0; border: 1px dashed #e05a5a; }
+.danger-note { margin: 0 0 10px; font-size: .85rem; color: #a33; }
+.pill-btn.danger-btn { border-color: #e05a5a; color: #fff; background: #e05a5a; box-shadow: 0 3px 0 #a33, 0 4px 6px rgba(0, 0, 0, .2); }
+
 @media (max-width: 700px) {
   .profile-card { flex-direction: column; text-align: center; }
   .name-row { justify-content: center; }
