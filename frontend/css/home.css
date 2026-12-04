@@ -463,8 +463,12 @@ main {
    スマホ(狭い画面)
    ========================================= */
 @media (max-width: 600px) {
-  .header-content { height: 100px; padding: 0 16px; }
-  .home-logo      { height: 80px; }
+  .header-content { height: 100px; padding: 0 12px; gap: 8px; }
+  .home-logo      { height: 64px; }
+  /* ボタンの文字が2行に折れないように、小さくする */
+  .header-actions { gap: 8px; }
+  .mypage-btn,
+  .logout-btn { padding: 7px 14px; font-size: 13px; white-space: nowrap; }
 
   .calendar-container { padding: 12px; }
   .calendar-title     { font-size: 22px; }
@@ -476,7 +480,15 @@ main {
   }
   .calendar-weekdays div { padding: 6px 0; font-size: 16px; }
 
-  .post-circle { width: 110px; height: 110px; }
+  /* 右下の投稿ボタンは、カレンダーをなるべく隠さない大きさに */
+  .nav { right: 12px; bottom: 12px; }
+  .post-circle { width: 92px; height: 92px; border-width: 4px; }
+  .choco-groove { inset: 10px; }
+  .post-plus { width: 34px; height: 34px; }
+  .post-plus::before { height: 7px; }
+  .post-plus::after  { width: 7px; }
+  .post-timer { bottom: 7px; padding: 0 6px; font-size: 10px; }
+  main { padding-bottom: 130px; }
 }
 /* =========================================================s
 
@@ -1387,4 +1399,6 @@ main {
 /* スマホでは左ページはほとんど見えないので、デコは右ページだけ */
 @media (max-width: 600px) {
   .deco-left, .deco-dots { display: none; }
+  /* スマホはスワイプでめくるので、右下のめくれた角(次の日へ)は出さない */
+  .book-page .page-curl { display: none; }
 }

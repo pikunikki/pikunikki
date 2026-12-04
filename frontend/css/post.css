@@ -332,12 +332,15 @@ body.post-body {
 ========================================= */
 
 @media (max-width: 700px) {
+    /* ヘッダーは画面の端までつなげ、余白は中身(main)にだけつける */
     body.post-body {
-        padding: 230px 16px 30px !important;
+        padding: 0 0 30px !important;
     }
 
     .post-body main.post-page {
         max-width: 450px;
+        margin-top: 80px;
+        padding: 0 16px;
     }
 
     .post-page h1 {
