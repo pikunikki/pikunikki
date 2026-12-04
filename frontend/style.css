@@ -48,7 +48,14 @@ body { margin: 0; font-family: sans-serif; background: #fff7ee; color: #333; }
 }
 .site-header-btn,
 .mypage-btn,
-.logout-btn { transition: transform 0.15s; }
+.logout-btn { transition: transform 0.15s; white-space: nowrap; }
+@media (max-width: 600px) {
+  .header-content { padding: 0 12px; }
+  .header-actions { gap: 8px; }
+  .site-header-btn,
+  .mypage-btn,
+  .logout-btn { padding: 7px 14px; font-size: 13px; }
+}
 .site-header-btn:hover,
 .mypage-btn:hover,
 .logout-btn:hover { transform: scale(1.05); }

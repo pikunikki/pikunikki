@@ -162,7 +162,7 @@
         <button id="close-day-modal" class="book-close" type="button">×</button>
         <div class="book-deco" aria-hidden="true">
           <span class="deco-tape deco-tape-corner"></span>
-          <span class="deco-label">TODAY</span>
+          <span class="deco-label" id="deco-today" hidden>TODAY</span>
           <span class="deco-dots"></span>
         </div>
         <p id="book-date" class="book-date"></p>
@@ -316,6 +316,8 @@
       + `<span class="date-week">${week}</span>`
       + `<span class="date-ym">${date.getFullYear()}年${date.getMonth() + 1}月</span>`;
     $('book-date').setAttribute('aria-label', `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`);
+    // TODAY のラベルは今日のページだけ
+    $('deco-today').hidden = date.toDateString() !== new Date().toDateString();
     document.querySelector('.deco-ticket-no').textContent =
       `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
     $('share-message').textContent = '';
