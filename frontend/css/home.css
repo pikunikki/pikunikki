@@ -367,9 +367,13 @@ main {
 }
 .calendar-day:hover { filter: brightness(1.15); }
 
+/* 日付のないマス: ブロックにせず、板の土台が見える平らな面にする(大きさはほかのマスと同じ) */
 .calendar-day.empty {
-  cursor: default;            /* 空白の日も、数字なしのブロックとして描く */
+  border-color: transparent;
+  background: transparent;    /* 溝と同じ板の土台の色が見えるので、となりの空白とのつなぎ目も出ない */
+  cursor: default;
 }
+.calendar-day.empty::before { display: none; }   /* 平らなので、ふちの光と影もつけない */
 .calendar-day.empty:hover { filter: none; }
 
 /* 平らな面のふちを、斜めの面との境目としてくっきりさせる(写真の上にも重なる) */
