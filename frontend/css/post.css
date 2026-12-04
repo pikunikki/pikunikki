@@ -12,7 +12,7 @@
     --choco-dark: #4a2810;
     --choco-deep: #4a2810;
 
-    --pink: #ff6b81;
+    --pink: var(--theme-accent, #ff6b81);
     --gold: #d4a359;
 }
 
@@ -102,7 +102,7 @@ body.post-body {
 }
 
 .post-page .upload-area:hover {
-    background: #fff5f7;
+    background: var(--theme-pale, #fff5f7);
     border-color: var(--pink);
 }
 
@@ -156,7 +156,7 @@ body.post-body {
     border: 2px solid var(--choco-deep);
     border-radius: 10px;
 
-    background: #fff5f7;
+    background: var(--theme-pale, #fff5f7);
     color: var(--choco-dark);
 
     font-family: inherit;
@@ -169,7 +169,7 @@ body.post-body {
 .post-page textarea:focus {
     border-color: var(--pink);
     background: #fff;
-    box-shadow: 0 0 8px rgba(255,107,139,0.5);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--pink) 50%, transparent);
 }
 
 /* =========================================
@@ -187,7 +187,7 @@ body.post-body {
     background: linear-gradient(
         135deg,
         var(--pink),
-        #d83a56
+        var(--theme-accent-dark, #d83a56)
     );
 
     color: white;

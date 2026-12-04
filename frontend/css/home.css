@@ -8,9 +8,9 @@
   --choco:       #684a3b;   /* 帯の色(SVGの上端の色と同じにする) */
   --choco-dark:  #4e2a18;
   --choco-deep:  #3a1b0e;
-  --pink:        #e0679a;
-  --pink-light:  #ff9cc2;
-  --pink-shadow: #b84c7a;
+  --pink:        var(--theme-accent, #e0679a);
+  --pink-light:  var(--theme-accent-light, #ff9cc2);
+  --pink-shadow: var(--theme-accent-dark, #b84c7a);
   --cream:       #fdf1e3;
   --milk:        #ffe9d2;   /* 茶色の上に置く文字の色 */
 }
@@ -74,7 +74,7 @@ body {
   padding: 10px 22px;
   background: #fff8f0;
   color: var(--choco-dark);
-  border: 3px solid #ffb3cf;
+  border: 3px solid var(--theme-line, #ffb3cf);
   border-radius: 999px;
   font-size: 15px;
   font-weight: bold;
@@ -114,11 +114,11 @@ main {
   display: block;
   border: 6px solid var(--choco-dark);                                   /* こげ茶のふち */
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #ff8fbb, #d63b78 80%);  /* イチゴチョコ */
+  background: radial-gradient(circle at 35% 35%, var(--theme-btn-light, #ff8fbb), var(--theme-btn-dark, #d63b78) 80%);  /* イチゴチョコ */
   text-decoration: none;
   box-shadow:
     inset 0 3px 3px rgba(255, 255, 255, 0.35),
-    inset 0 -6px 10px rgba(120, 20, 60, 0.4),
+    inset 0 -6px 10px color-mix(in srgb, var(--pink-shadow) 55%, transparent),
     0 6px 0 var(--choco-deep),
     0 12px 18px rgba(58, 27, 14, 0.4);
   transition: transform 0.1s, box-shadow 0.1s;
@@ -132,7 +132,7 @@ main {
   transform: translateY(5px);
   box-shadow:
     inset 0 3px 3px rgba(255, 255, 255, 0.35),
-    inset 0 -6px 10px rgba(120, 20, 60, 0.4),
+    inset 0 -6px 10px color-mix(in srgb, var(--pink-shadow) 55%, transparent),
     0 1px 0 var(--choco-deep),
     0 4px 8px rgba(58, 27, 14, 0.4);
 }
@@ -143,7 +143,7 @@ main {
   inset: 16px;
   border-radius: 50%;
   box-shadow:
-    inset 0 3px 4px rgba(120, 20, 60, 0.45),
+    inset 0 3px 4px color-mix(in srgb, var(--pink-shadow) 60%, transparent),
     0 2px 2px rgba(255, 255, 255, 0.45);
   pointer-events: none;
 }
@@ -172,7 +172,7 @@ main {
   position: absolute;
   background: #fff;
   border-radius: 5px;
-  box-shadow: 0 2px 0 var(--pink-shadow), 0 4px 6px rgba(150, 30, 80, 0.4);
+  box-shadow: 0 2px 0 var(--pink-shadow), 0 4px 6px color-mix(in srgb, var(--pink-shadow) 50%, transparent);
 }
 .post-plus::before { left: 0; right: 0; top: 50%; height: 10px; transform: translateY(-50%); }
 .post-plus::after  { top: 0; bottom: 0; left: 50%; width: 10px; transform: translateX(-50%); }
@@ -399,18 +399,18 @@ main {
     0 1px 0 rgba(255, 220, 190, 0.28);
 }
 .calendar-day.today .day-num {
-  color: #c4467a;
+  color: var(--pink-shadow);
   text-shadow:
-    0 -1px 0 rgba(120, 20, 60, 0.45),
+    0 -1px 0 color-mix(in srgb, var(--pink-shadow) 60%, transparent),
     0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
 /* 今日:ストロベリーチョコ */
 .calendar-day.today {
-  --face-top:    #ffc6dc;
-  --face-left:   #ffaacb;
-  --face-right:  #d9608f;
-  --face-bottom: #c24f7d;
+  --face-top:    color-mix(in srgb, var(--pink-light) 55%, #fff);
+  --face-left:   color-mix(in srgb, var(--pink-light) 80%, #fff);
+  --face-right:  color-mix(in srgb, var(--pink) 85%, var(--pink-shadow));
+  --face-bottom: color-mix(in srgb, var(--pink) 40%, var(--pink-shadow));
   background: linear-gradient(150deg, var(--pink-light), var(--pink));
   color: #fff;
 }
@@ -424,7 +424,7 @@ main {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #ffb3cf;
+  background: var(--theme-line, #ffb3cf);
 }
 .calendar-day.today.has-post::after { background: #fff; }
 
@@ -908,7 +908,7 @@ main {
   border: 2px solid #d4a359;
   border-radius: 50%;
   overflow: hidden;
-  background: #ffd1dc;
+  background: var(--theme-soft, #ffd1dc);
 }
 .friend-avatar img {
   display: block;

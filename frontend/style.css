@@ -28,7 +28,7 @@ body { margin: 0; font-family: sans-serif; background: #fff7ee; color: #333; }
 .site-header-btn,
 .mypage-btn {
   padding: 10px 22px;
-  border: 3px solid #ffb3cf;
+  border: 3px solid var(--theme-line, #ffb3cf);
   border-radius: 999px;
   background: #fff8f0;
   color: #4e2a18;
@@ -38,7 +38,7 @@ body { margin: 0; font-family: sans-serif; background: #fff7ee; color: #333; }
 .header-actions { display: flex; align-items: center; gap: 12px; }
 .logout-btn {
   padding: 10px 22px;
-  border: 3px solid #ffb3cf;
+  border: 3px solid var(--theme-line, #ffb3cf);
   border-radius: 999px;
   background: #fff8f0;
   color: #4e2a18;
