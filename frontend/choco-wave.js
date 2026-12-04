@@ -6,7 +6,7 @@
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; // 動きを減らす設定の人には動かさない
 
   // ---- 1. いつもの波 ----
-  const AMP = 9;          // 垂れた先の上下の揺れ幅(viewBox 160 のうちの単位)
+  const AMP = 18;         // 垂れた先の上下の揺れ幅(viewBox 160 のうちの単位)
   const PERIOD = 4200;    // 波が1周する時間(ミリ秒)
   const WAVELENGTH = 260; // 波の横の長さ(viewBox 1200 のうちの単位)
 
