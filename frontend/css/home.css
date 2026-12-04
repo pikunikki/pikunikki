@@ -1116,3 +1116,255 @@ main {
   font-size: .8rem;
   color: #8a6a50;
 }
+
+
+/* =========================================================
+   9. 手帳のデコ(キャラの色に合わせる)
+      マスキングテープ・ちぎった紙・スタンプ・シールなど。
+      飾りなので、押したり選んだりはできない(pointer-events: none)
+   ========================================================= */
+.day-modal {
+  --deco-1: var(--theme-accent, #e0679a);          /* 濃い色 */
+  --deco-2: var(--theme-accent-light, #ff9cc2);    /* 明るい色 */
+  --deco-3: var(--theme-soft, #ffd1dc);            /* うすい色 */
+  --deco-ink: #6b4a3a;                             /* スタンプのインク */
+}
+
+/* 右ページ: うすい方眼紙 */
+.book-page {
+  background-image:
+    linear-gradient(to right, rgba(90, 58, 42, .24) 0, rgba(90, 58, 42, .09) 16px, rgba(90, 58, 42, 0) 46px),
+    linear-gradient(to left, rgba(90, 58, 42, .07) 0, rgba(90, 58, 42, 0) 24px),
+    linear-gradient(color-mix(in srgb, var(--deco-2) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--deco-2) 22%, transparent) 1px, transparent 1px);
+  background-size: auto, auto, 16px 16px, 16px 16px;
+}
+
+/* 手帳ふうの日付 */
+.book-date {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  border-bottom: 2px dotted color-mix(in srgb, var(--deco-1) 60%, transparent);
+}
+.date-day {
+  min-width: 52px;
+  padding: 2px 8px 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--deco-1);
+  color: #fff;
+  font-size: 34px;
+  line-height: 1.15;
+  text-align: center;
+  letter-spacing: 0;
+}
+.date-week {
+  padding: 2px 8px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: var(--deco-3);
+  color: var(--deco-ink);
+  font-size: 14px;
+}
+.date-ym { margin-bottom: 6px; color: var(--deco-ink); font-size: 13px; }
+
+/* 写真: 白いふちと、上にマスキングテープ */
+.photo-frame {
+  position: relative;
+  width: fit-content;
+  max-width: 88%;
+  margin: 6px auto 18px;
+  padding: 8px 8px 20px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(74, 40, 16, .22);
+  transform: rotate(-1.6deg);
+}
+.book-post .photo-frame img { max-height: 240px; margin: 0; }
+.photo-frame::before,
+.photo-frame::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  width: 64px;
+  height: 20px;
+  opacity: .85;
+  background: repeating-linear-gradient(45deg, var(--deco-2) 0 6px, color-mix(in srgb, var(--deco-2) 55%, #fff) 6px 12px);
+  /* 両はしをギザギザにして、手でちぎったテープに見せる */
+  clip-path: polygon(0 10%, 4% 0, 96% 0, 100% 12%, 97% 30%, 100% 50%, 97% 70%, 100% 88%, 96% 100%, 4% 100%, 0 90%, 3% 70%, 0 50%, 3% 30%);
+}
+.photo-frame::before { left: -14px; transform: rotate(-28deg); }
+.photo-frame::after  { right: -14px; transform: rotate(24deg); }
+
+/* 右ページの飾り */
+.book-deco { position: absolute; inset: 0; pointer-events: none; }
+.deco-tape {
+  position: absolute;
+  display: block;
+  opacity: .85;
+  clip-path: polygon(0 10%, 4% 0, 96% 0, 100% 12%, 97% 30%, 100% 50%, 97% 70%, 100% 88%, 96% 100%, 4% 100%, 0 90%, 3% 70%, 0 50%, 3% 30%);
+}
+.deco-tape-corner {
+  top: 4px;
+  left: -16px;
+  width: 110px;
+  height: 22px;
+  background:
+    radial-gradient(circle, #fff 2px, transparent 2.5px) 0 0 / 10px 10px,
+    var(--deco-2);
+  transform: rotate(-38deg);
+}
+.deco-label {
+  position: absolute;
+  right: 26px;
+  bottom: 70px;
+  padding: 3px 12px 3px 16px;
+  background: var(--deco-1);
+  color: #fff;
+  font: italic 700 12px/1.4 Georgia, "Times New Roman", serif;
+  letter-spacing: .15em;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+  transform: rotate(-4deg);
+}
+.deco-dots {
+  position: absolute;
+  left: 26px;
+  bottom: 30px;
+  width: 90px;
+  height: 10px;
+  background: radial-gradient(circle, var(--deco-2) 3px, transparent 3.5px) 0 0 / 15px 10px;
+}
+
+/* 左ページ: 方眼 + デコをたくさん */
+.book-left-page {
+  background:
+    linear-gradient(to left, rgba(70, 40, 20, .38) 0, rgba(70, 40, 20, .14) 30px, rgba(70, 40, 20, 0) 80px),
+    linear-gradient(color-mix(in srgb, var(--deco-2) 22%, transparent) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, color-mix(in srgb, var(--deco-2) 22%, transparent) 1px, transparent 1px) 0 0 / 16px 16px,
+    #f6ecd6;
+}
+.deco-left { position: absolute; inset: 0; pointer-events: none; }
+/* ちぎった紙 */
+.deco-torn {
+  position: absolute;
+  display: block;
+  clip-path: polygon(0 4%, 6% 0, 14% 3%, 22% 0, 31% 2%, 40% 0, 50% 3%, 60% 0, 70% 2%, 80% 0, 90% 3%, 100% 0,
+                     98% 20%, 100% 40%, 97% 60%, 100% 80%, 98% 100%, 88% 97%, 76% 100%, 64% 98%, 52% 100%,
+                     40% 97%, 28% 100%, 16% 98%, 6% 100%, 0 96%, 2% 75%, 0 50%, 3% 25%);
+}
+.deco-torn-a {
+  top: 34px;
+  left: 30px;
+  width: 58%;
+  height: 46%;
+  background:
+    linear-gradient(color-mix(in srgb, var(--deco-1) 10%, transparent) 1px, transparent 1px) 0 0 / 100% 14px,
+    var(--deco-3);
+  transform: rotate(-3deg);
+}
+.deco-torn-b {
+  bottom: 70px;
+  right: 34px;
+  width: 52%;
+  height: 26%;
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--deco-2) 55%, #fff) 0 10px, #fff 10px 20px);
+  transform: rotate(4deg);
+}
+.deco-tape-a {
+  top: 22px;
+  left: 44%;
+  width: 120px;
+  height: 24px;
+  background: repeating-linear-gradient(90deg, var(--deco-1) 0 8px, color-mix(in srgb, var(--deco-1) 40%, #fff) 8px 16px);
+  transform: rotate(8deg);
+}
+/* 小さなチケット */
+.deco-ticket {
+  position: absolute;
+  top: 46%;
+  right: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 132px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--deco-ink) 50%, transparent);
+  outline: 4px solid #fffaf0;
+  background: #fffaf0;
+  box-shadow: 0 2px 6px rgba(74, 40, 16, .2);
+  color: var(--deco-ink);
+  font-family: Georgia, "Times New Roman", serif;
+  transform: rotate(6deg);
+}
+.deco-ticket b { font-size: 10px; letter-spacing: .1em; }
+.deco-ticket i { font-size: 12px; line-height: 1.3; }
+/* スタンプ文字 */
+.deco-stamp {
+  position: absolute;
+  top: 40px;
+  right: 34px;
+  padding: 2px 8px;
+  border: 2px solid var(--deco-1);
+  border-radius: 4px;
+  color: var(--deco-1);
+  font: 900 20px/1.2 Georgia, "Times New Roman", serif;
+  letter-spacing: .18em;
+  opacity: .85;
+  transform: rotate(10deg);
+}
+.deco-script {
+  position: absolute;
+  top: 64px;
+  left: 52px;
+  color: var(--deco-ink);
+  font: italic 22px/1 "Brush Script MT", "Segoe Script", cursive;
+  transform: rotate(-4deg);
+}
+/* 封ろう(シーリングスタンプ) */
+.deco-seal {
+  position: absolute;
+  top: 38%;
+  left: 52%;
+  width: 46px;
+  height: 46px;
+  border-radius: 46% 54% 50% 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--deco-1) 70%, #fff), var(--deco-1) 55%, color-mix(in srgb, var(--deco-1) 70%, #000));
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .25), inset 0 0 0 5px color-mix(in srgb, var(--deco-1) 80%, #000);
+  color: color-mix(in srgb, var(--deco-1) 55%, #fff);
+  font-size: 20px;
+  line-height: 46px;
+  text-align: center;
+}
+/* キャラのシール(白いふちどり) */
+.deco-chara {
+  position: absolute;
+  bottom: 24px;
+  left: 18px;
+  height: 52%;
+  filter:
+    drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff)
+    drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)
+    drop-shadow(2px 4px 4px rgba(74, 40, 16, .3));
+  transform: rotate(-5deg);
+}
+.deco-stars {
+  position: absolute;
+  bottom: 40%;
+  right: 48px;
+  color: var(--deco-2);
+  font-size: 18px;
+  letter-spacing: .3em;
+}
+/* 左ページの文字「前の日」は、デコの上に読めるように */
+.left-page-hint {
+  z-index: 1;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, .85);
+}
+/* スマホでは左ページはほとんど見えないので、デコは右ページだけ */
+@media (max-width: 600px) {
+  .deco-left { display: none; }
+}

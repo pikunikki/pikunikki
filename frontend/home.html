@@ -141,6 +141,18 @@
     <!-- 左側に少しだけ見える前のページ -->
     <button id="previous-page-area" class="book-left-page" type="button"
             aria-label="前の日へ" title="前の日へ">
+      <!-- 手帳のデコ(キャラの色に合わせる。押せない飾り) -->
+      <span class="deco-left" aria-hidden="true">
+        <span class="deco-torn deco-torn-a"></span>
+        <span class="deco-torn deco-torn-b"></span>
+        <span class="deco-tape deco-tape-a"></span>
+        <span class="deco-ticket"><b>No.<span class="deco-ticket-no"></span></b><i>little things make<br>life sweet</i></span>
+        <span class="deco-stamp">HAPPY</span>
+        <span class="deco-script">sweet days</span>
+        <span class="deco-seal">♥</span>
+        <img class="deco-chara" id="deco-chara" src="image/pink.webp" alt="">
+        <span class="deco-stars">✦ ✧ ✦</span>
+      </span>
       <span class="left-page-hint">前の日</span>
     </button>
 
@@ -148,6 +160,11 @@
     <div class="book-column">
       <div class="book-page">
         <button id="close-day-modal" class="book-close" type="button">×</button>
+        <div class="book-deco" aria-hidden="true">
+          <span class="deco-tape deco-tape-corner"></span>
+          <span class="deco-label">TODAY</span>
+          <span class="deco-dots"></span>
+        </div>
         <p id="book-date" class="book-date"></p>
         <div id="book-content"></div>
 
@@ -223,6 +240,13 @@
   let viewYear = now.getFullYear();
   let viewMonth = now.getMonth();
   const byDate = {};          // 日付 → その日の投稿(+交換申請)
+
+  // 左ページに、選んでいるキャラのシールを貼る
+  {
+    const me = getCurrentUser();
+    const chara = me && getCharacter(me.character);
+    if (chara) $('deco-chara').src = chara.image;
+  }
   const postedDays = new Set(); // 自分が投稿した日(交換申請は含めない)
   let sentByPost = {};          // 投稿ID → 自分がその投稿で送った交換申請
 
@@ -282,8 +306,15 @@
     const date = new Date(viewYear, viewMonth, selectedDay);
     const list = byDate[keyOf(viewYear, viewMonth, selectedDay)] || [];
 
-    $('book-date').textContent =
-      `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+    // 手帳ふうの日付: 大きい日にち + 曜日 + 年月
+    const week = '日月火水木金土'[date.getDay()];
+    $('book-date').innerHTML =
+      `<span class="date-day">${date.getDate()}</span>`
+      + `<span class="date-week">${week}</span>`
+      + `<span class="date-ym">${date.getFullYear()}年${date.getMonth() + 1}月</span>`;
+    $('book-date').setAttribute('aria-label', `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`);
+    document.querySelector('.deco-ticket-no').textContent =
+      `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
     $('share-message').textContent = '';
 
     const content = $('book-content');
@@ -305,10 +336,14 @@
       article.className = 'book-post';
 
       if (post.photo) {
+        // 写真はマスキングテープで貼ったように見せる
+        const frame = document.createElement('div');
+        frame.className = 'photo-frame';
         const img = document.createElement('img');
         img.src = post.photo;
         img.alt = '';
-        article.appendChild(img);
+        frame.appendChild(img);
+        article.appendChild(frame);
       }
 
       if (post.isShareRequest) {
