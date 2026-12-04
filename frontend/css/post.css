@@ -90,10 +90,14 @@ body.post-body {
     align-items: center;
     justify-content: center;
 
-    border: 3px dashed #d4a359;
+    border: 3px dashed var(--theme-accent-light, #ff9cc2);
     border-radius: 14px;
 
-    background: var(--cream);
+    /* うすい水玉 */
+    background:
+        radial-gradient(circle, var(--theme-soft, #ffd1dc) 3px, transparent 3.5px) 0 0 / 26px 26px,
+        radial-gradient(circle, var(--theme-soft, #ffd1dc) 3px, transparent 3.5px) 13px 13px / 26px 26px,
+        var(--cream);
     color: var(--choco-dark);
 
     cursor: pointer;
@@ -118,10 +122,18 @@ body.post-body {
 }
 
 .post-page .upload-icon {
-    width: 90px;
-    height: 90px;
-    color: var(--choco);
+    width: 130px;
+    height: 104px;
+    filter: drop-shadow(0 4px 0 rgba(74, 40, 16, 0.18));
+    transition: transform .2s;
 }
+.post-page .upload-area:hover .upload-icon { transform: rotate(-6deg) scale(1.06); }
+.post-page .upload-icon .cam-body { fill: var(--theme-accent-light, #ff9cc2); }
+.post-page .upload-icon .cam-top { fill: var(--theme-accent, #e0679a); stroke: #4e2a18; stroke-width: 4; }
+.post-page .upload-icon .cam-lens { fill: var(--theme-accent-dark, #b84c7a); }
+.post-page .upload-icon .cam-plus { stroke: var(--theme-accent, #e0679a); }
+.post-page .upload-icon .sparkle { fill: #ffd166; }
+.post-page .upload-heart { color: var(--theme-accent, #e0679a); }
 
 .post-page .upload-content p {
     color: var(--choco-dark);

@@ -807,18 +807,64 @@ main {
 }
 .book-action-buttons button[hidden] { display: none; }
 
-.book-actions button {
-  padding: 10px 18px;
-  border: 2px solid #4e2a18;
-  border-radius: 4px;
-  background: #fff8e8;
-  color: #4e2a18;
-  cursor: pointer;
-}
-.book-actions .doodle-btn {
+/* チョコがとろっとかかった、まるいボタン */
+.choco-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: 18px 24px 11px;          /* 上はチョコがかかる分あける */
+  border: 3px solid var(--choco-dark);
+  border-radius: 999px;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: .05em;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--choco-deep), 0 7px 12px rgba(0, 0, 0, 0.35);
+  transition: transform .15s, box-shadow .15s;
+}
+/* 上にかかったチョコ(垂れた形の絵を横に並べる) */
+.choco-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 13px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 13'%3E%3Cpath fill='%234e2a18' d='M0 0H48V5C44 5 43 11 39 11S34 5 30 5 26 8 22 8 18 4 14 4 10 12 6 12 2 5 0 5Z'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 13px;
+  pointer-events: none;
+}
+/* ツヤ */
+.choco-btn::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+.choco-btn svg { position: relative; flex: none; }
+.choco-btn:hover { transform: translateY(-2px) scale(1.04); }
+.choco-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--choco-deep), 0 3px 6px rgba(0, 0, 0, 0.35);
+}
+.choco-btn:focus-visible { outline: 3px solid var(--milk, #ffe9d2); outline-offset: 3px; }
+
+/* 友達と交換: キャラの色のチョコ */
+.share-btn {
+  background: linear-gradient(180deg, var(--theme-btn-light, #ff8fbb), var(--theme-btn-dark, #d63b78));
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+/* 落書き: ミルクのチョコ */
+.doodle-btn {
+  background: linear-gradient(180deg, #fffaf0, #f6dfc0);
+  color: var(--choco-dark);
 }
 
 /* 暗い背景の上に出るので、明るい文字色にする */
