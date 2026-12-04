@@ -20,8 +20,14 @@ const CHARACTERS = [
 function applyTheme(characterId) {
   const c = CHARACTERS.find((x) => x.id === characterId);
   if (!c) return;
-  document.documentElement.style.setProperty('--theme-bg', c.bg);
-  try { localStorage.setItem('theme.bg', c.bg); } catch { /* 保存できなくても今のページには反映済み */ }
+  // theme.js の setThemeVars でキャラの色をまとめて当てる(theme.js がないページは背景だけ)
+  if (typeof setThemeVars !== 'function' || !setThemeVars(c.id)) {
+    document.documentElement.style.setProperty('--theme-bg', c.bg);
+  }
+  try {
+    localStorage.setItem('theme.id', c.id);
+    localStorage.setItem('theme.bg', c.bg);
+  } catch { /* 保存できなくても今のページには反映済み */ }
 }
 
 // 同期API呼び出し。通信失敗は例外

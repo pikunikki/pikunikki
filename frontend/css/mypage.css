@@ -3,7 +3,7 @@
   --card-bg: #fff8f8;
   --chocolate: #684a3b;
   --chocolate-deep: #4a2810;
-  --accent-pink: #ff6b81;
+  --accent-pink: var(--theme-accent, #ff6b81);
   --text-main: #4a2810;
   --text-sub: #7a5c48;
 }
@@ -59,7 +59,7 @@ main {
   height: 220px;
   border-radius: 50%;
   border: 6px solid var(--chocolate);
-  background: #ffe6eb;
+  background: var(--theme-pale, #ffe6eb);
   overflow: hidden;
 }
 .avatar img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
@@ -101,7 +101,7 @@ main {
 
 .pill-btn {
   padding: 8px 20px;
-  border: 3px solid #ffb3cf;
+  border: 3px solid var(--theme-line, #ffb3cf);
   border-radius: 999px;
   background: #fff8f0;
   color: var(--chocolate-deep);
@@ -116,7 +116,7 @@ main {
 .pill-btn.sub { background: #fff; }
 #add-friend-btn { background: var(--chocolate); color: #fff; border-color: var(--chocolate); box-shadow: 0 3px 0 #3a1b0e, 0 4px 6px rgba(0, 0, 0, .2); }
 
-.panel { margin-bottom: 16px; padding: 14px; border-radius: 14px; background: #ffeef2; }
+.panel { margin-bottom: 16px; padding: 14px; border-radius: 14px; background: var(--theme-pale, #ffeef2); }
 .sub-title { margin: 0 0 8px; font-size: .95rem; }
 
 .search-form { display: flex; gap: 10px; margin-bottom: 8px; }
@@ -124,8 +124,8 @@ main {
 
 .people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .panel .people { margin-bottom: 0; }
-.person { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: #fff; border: 1px solid #ffd1dc; }
-.person-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #ffd1dc; }
+.person { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: #fff; border: 1px solid var(--theme-soft, #ffd1dc); }
+.person-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--theme-soft, #ffd1dc); }
 .person-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .person-name { flex: 1; min-width: 0; font-weight: bold; overflow-wrap: anywhere; }
 .person-id { display: block; font-size: .75rem; font-weight: normal; color: var(--text-sub); }
@@ -170,5 +170,5 @@ main {
 .status-cancelled { background: #eee; color: #666; white-space: normal; max-width: 150px; }
 
 /* ---- 送った申請先(友達申請) ---- */
-.sent-friends { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #ffc2d1; }
+.sent-friends { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--theme-line, #ffc2d1); }
 .sent-friends .status-badge { flex: none; }

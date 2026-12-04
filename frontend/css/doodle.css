@@ -167,7 +167,7 @@ button.swatch { cursor: pointer; }
     cursor: pointer;
 }
 .stamp-grid button canvas { width: 100%; height: 100%; display: block; }
-.stamp-grid button.active { border-color: var(--pink); background: #ffe3ea; }
+.stamp-grid button.active { border-color: var(--pink); background: var(--theme-pale, #ffe3ea); }
 
 .side-size label { display: block; margin: 0; font-weight: 700; font-size: 0.9rem; }
 .size-head {
@@ -299,7 +299,7 @@ button.swatch { cursor: pointer; }
     padding: 12px 38px;
     border: none;
     border-radius: 999px;
-    background: linear-gradient(135deg, var(--pink), #d83a56);
+    background: linear-gradient(135deg, var(--pink), var(--theme-accent-dark, #d83a56));
     color: #fff;
     font-size: 1.05rem;
     font-weight: 700;
