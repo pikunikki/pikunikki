@@ -29,7 +29,7 @@ body {
   position: relative;
   overflow-x: hidden;
 
-  font-family: "Kiwi Maru", serif, sans-serif;
+  font-family: var(--site-font);
   color: var(--choco-dark);
   background-color: var(--background);
 }

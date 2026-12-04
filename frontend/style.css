@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-body { margin: 0; font-family: sans-serif; background: #fff7ee; color: #333; }
+body { margin: 0; font-family: var(--site-font, sans-serif); background: #fff7ee; color: #333; }
 .home-header {
   position: relative;
   z-index: 10;

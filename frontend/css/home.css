@@ -23,7 +23,7 @@ body {
   background: var(--theme-bg, #fca5b8);
   color: var(--choco-deep);
   transition: background-color 0.4s;
-  font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+  font-family: var(--site-font);
 }
 
 /* =========================================
@@ -623,7 +623,7 @@ main {
   transform: translateX(-50%);
   letter-spacing: .2em;
   color: rgba(104, 74, 59, .45);
-  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  font-family: var(--site-font);
   font-size: 13px;
   pointer-events: none;
 }
@@ -656,7 +656,7 @@ main {
     5px 5px 0 #fff8e8, 6px 6px 0 #d4a359,
     0 0 0 3px rgba(255, 236, 190, .55),
     14px 20px 34px rgba(58, 27, 14, .55);
-  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  font-family: var(--site-font);
 }
 
 /* ステッチ(点線) */
@@ -1254,7 +1254,7 @@ main {
   padding: 3px 12px 3px 16px;
   background: var(--deco-1);
   color: #fff;
-  font: italic 700 12px/1.4 Georgia, "Times New Roman", serif;
+  font: 700 12px/1.4 var(--site-font);
   letter-spacing: .15em;
   clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
   transform: rotate(-4deg);
@@ -1327,7 +1327,7 @@ main {
   background: #fffaf0;
   box-shadow: 0 2px 6px rgba(74, 40, 16, .2);
   color: var(--deco-ink);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--site-font);
   transform: rotate(6deg);
 }
 .deco-ticket b { font-size: 10px; letter-spacing: .1em; }
@@ -1341,7 +1341,7 @@ main {
   border: 2px solid var(--deco-1);
   border-radius: 4px;
   color: var(--deco-1);
-  font: 900 20px/1.2 Georgia, "Times New Roman", serif;
+  font: 900 20px/1.2 var(--site-font);
   letter-spacing: .18em;
   opacity: .85;
   transform: rotate(10deg);
@@ -1351,7 +1351,7 @@ main {
   top: 64px;
   left: 52px;
   color: var(--deco-ink);
-  font: italic 22px/1 "Brush Script MT", "Segoe Script", cursive;
+  font: 22px/1 var(--site-font);
   transform: rotate(-4deg);
 }
 /* 封ろう(シーリングスタンプ) */
