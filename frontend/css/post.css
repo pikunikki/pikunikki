@@ -7,7 +7,7 @@
 @import url("font.css");
 
 :root {
-    --site-font: "RiiCookie", "Kiwi Maru", "Hiragino Maru Gothic ProN", sans-serif;
+    --site-font: "Hachi Maru Pop", "Kiwi Maru", "Hiragino Maru Gothic ProN", sans-serif;
     --background: var(--theme-bg, #fca5b8);
     --cream: #fff8f8;
 
