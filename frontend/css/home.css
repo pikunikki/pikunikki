@@ -334,7 +334,7 @@ main {
   font-weight: bold;
   text-align: center;
 }
-.calendar-weekdays .sun { color: var(--pink-light); }
+.calendar-weekdays .sun { color: #ff9cc2; }   /* 「日」はキャラを変えてもピンクのまま */
 .calendar-weekdays .sat { color: #9cc4ff; }
 
 /* --- 日付のマス(板チョコの一かけら) ---
