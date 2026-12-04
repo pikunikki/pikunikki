@@ -215,49 +215,11 @@
   }
   const keyOf = (y, m, d) => `${y}-${m + 1}-${d}`;
 
-  // ---- 板チョコのいたずら: 欠けたかけら2つと、包装紙つきのかけら1つ ----
-  // 年と月から決まる「くじ」で選ぶので、同じ月ならいつ開いても同じ場所になる
-  const CHIP_COUNT = 2;
-  const CHIP_CORNER = 'random';   // 欠ける角: 'random'(4つの角からくじで選ぶ) | 'tl'(いつも左上)
-  const CORNERS = ['tl', 'tr', 'bl', 'br'];
-
-  function seededRandom(seed) {   // 同じ seed なら、いつも同じ数の並びを返す
-    let t = seed >>> 0;
-    return () => {
-      t = (t + 0x6D2B79F5) >>> 0;
-      let r = Math.imul(t ^ (t >>> 15), 1 | t);
-      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
-      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  // その月の日付を、くじで並べかえた順番(この順で、使える日を前から選ぶ)
-  function treatOrder(year, month, lastDate) {
-    const rand = seededRandom(year * 100 + month + 1);
-    const days = Array.from({ length: lastDate }, (_, i) => i + 1);
-    for (let i = days.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [days[i], days[j]] = [days[j], days[i]];
-    }
-    const corners = days.map(() => CORNERS[Math.floor(rand() * 4)]);
-    return { days, corners };
-  }
-
   function renderCalendar() {
     $('calendar-title').textContent = `${viewYear}年${viewMonth + 1}月`;
     const firstDay = new Date(viewYear, viewMonth, 1).getDay();
     const lastDate = new Date(viewYear, viewMonth + 1, 0).getDate();
     const isThisMonth = viewYear === now.getFullYear() && viewMonth === now.getMonth();
-
-    // 今日と写真のある日は、大事な表示が隠れないように選ばない
-    const order = treatOrder(viewYear, viewMonth, lastDate);
-    const usable = order.days.filter(d => !(isThisMonth && d === now.getDate())
-      && !(byDate[keyOf(viewYear, viewMonth, d)] || []).some(p => p.photo));
-    const chips = {};
-    usable.slice(0, CHIP_COUNT).forEach(d => {
-      chips[d] = CHIP_CORNER === 'random' ? order.corners[order.days.indexOf(d)] : CHIP_CORNER;
-    });
-    const wrappedDay = usable[CHIP_COUNT];
 
     let html = '';
     for (let i = 0; i < firstDay; i++) html += '<div class="calendar-day empty"></div>';
@@ -269,12 +231,9 @@
       if (isThisMonth && d === now.getDate()) cls += ' today';
       if (list) cls += ' has-post';
       if (withPhoto) cls += ' has-photo';
-      if (chips[d]) cls += ` chipped chip-${chips[d]}`;
-      if (d === wrappedDay) cls += ' wrapped';
 
       html += `<div class="${cls}" data-day="${d}">`
             + (withPhoto ? `<img src="${withPhoto.photo}" alt="" loading="lazy">` : '')
-            + (d === wrappedDay ? '<span class="wrapper" aria-hidden="true"></span>' : '')
             + `<span class="day-num">${d}</span></div>`;
     }
     // 最後の週の残りも、数字なしのチョコのブロックで埋める(板チョコに穴があかないように)
