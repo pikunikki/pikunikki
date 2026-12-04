@@ -118,8 +118,8 @@ body.post-body {
 }
 
 .post-page .upload-icon {
-    width: 130px;
-    height: 104px;
+    width: 116px;
+    height: 92px;
     transition: transform .2s;
 }
 .post-page .upload-area:hover .upload-icon { transform: rotate(-6deg) scale(1.06); }
