@@ -195,14 +195,15 @@ body {
   bottom: 15px;
   left: 15px;
 
+  /* 4つに分けると、みぞの線が文字や入力欄の上を通ってしまうので、大きな1かけらにする */
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 15px;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
 
   pointer-events: none;
   opacity: 0.15;
 }
+.choco-piece:not(:first-child) { display: none; }
 
 .choco-piece {
   border: 3px solid #fff;
@@ -396,6 +397,6 @@ body {
   }
 
   .choco-card {
-    padding: 25px 20px;
+    padding: 30px 28px;               /* 内側の枠の線と、入力欄がくっつかないように */
   }
 }
