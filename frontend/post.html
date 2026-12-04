@@ -49,27 +49,21 @@
                 <input type="file" id="photo" accept="image/*">
 
                 <div class="upload-content" id="upload-content">
-                    <!-- チョコがかかったカメラ -->
-                    <svg viewBox="0 0 130 104" class="upload-icon" aria-hidden="true">
-                        <defs>
-                            <clipPath id="cam-clip"><rect x="12" y="30" width="100" height="64" rx="18"/></clipPath>
-                        </defs>
-                        <rect class="cam-top" x="38" y="16" width="34" height="20" rx="7"/>
-                        <rect class="cam-body" x="12" y="30" width="100" height="64" rx="18"/>
-                        <path clip-path="url(#cam-clip)" fill="#684a3b"
-                            d="M0,20 H130 V44 C120,44 118,54 111,54 C104,54 103,44 95,44 H78 C71,44 70,60 62,60 C54,60 53,44 46,44 H34 C27,44 26,53 20,53 C14,53 13,44 6,44 H0 Z"/>
-                        <path d="M24 37 H40" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
-                        <rect x="12" y="30" width="100" height="64" rx="18" fill="none" stroke="#4e2a18" stroke-width="4"/>
-                        <circle cx="62" cy="66" r="21" fill="#fff" stroke="#4e2a18" stroke-width="4"/>
-                        <circle class="cam-lens" cx="62" cy="66" r="13"/>
-                        <path d="M62 73c-3.4-2.5-5.6-4.3-5.6-6.5 0-1.6 1.1-2.7 2.6-2.7 1 0 1.9.6 3 1.7 1.1-1.1 2-1.7 3-1.7 1.5 0 2.6 1.1 2.6 2.7 0 2.2-2.2 4-5.6 6.5z" fill="#fff"/>
-                        <circle cx="96" cy="60" r="5" fill="#fff8e8" stroke="#4e2a18" stroke-width="2.5"/>
-                        <path class="sparkle" d="M118 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
-                        <path class="sparkle" d="M8 10l1.4 3.6L13 15l-3.6 1.4L8 20l-1.4-3.6L3 15l3.6-1.4z"/>
-                        <circle cx="110" cy="88" r="13" fill="#fff" stroke="#4e2a18" stroke-width="3.5"/>
-                        <path class="cam-plus" d="M110 81v14M103 88h14" stroke-width="4" stroke-linecap="round"/>
+                    <!-- カメラ(こげ茶の線と、キャラの色1色だけ) -->
+                    <svg viewBox="0 0 130 104" class="upload-icon" aria-hidden="true"
+                        stroke="#4e2a18" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+                        <rect class="cam-fill" x="38" y="16" width="34" height="20" rx="7"/>
+                        <rect class="cam-fill" x="12" y="30" width="100" height="64" rx="18"/>
+                        <circle cx="62" cy="64" r="21" class="cam-bg"/>
+                        <path class="cam-fill" d="M62 72c-3.8-2.8-6.2-4.8-6.2-7.2 0-1.8 1.2-3 2.9-3 1.1 0 2.1.7 3.3 1.9 1.2-1.2 2.2-1.9 3.3-1.9 1.7 0 2.9 1.2 2.9 3 0 2.4-2.4 4.4-6.2 7.2z" stroke-width="3"/>
+                        <circle cx="96" cy="46" r="5" class="cam-bg" stroke-width="3"/>
+                        <path d="M24 42 H36" stroke-width="3"/>
+                        <path d="M118 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="none" stroke-width="2.5"/>
+                        <path d="M8 8l1.4 3.6L13 13l-3.6 1.4L8 18l-1.4-3.6L3 13l3.6-1.4z" fill="none" stroke-width="2.5"/>
+                        <circle cx="110" cy="88" r="13" class="cam-bg" stroke-width="3.5"/>
+                        <path d="M110 81v14M103 88h14" stroke-width="3.5"/>
                     </svg>
-                    <p>写真をアップしてね <span class="upload-heart" aria-hidden="true">♡</span></p>
+                    <p>写真をアップしてね</p>
                 </div>
 
                 <img id="preview" alt="写真プレビュー">
