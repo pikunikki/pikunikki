@@ -168,6 +168,9 @@
         <p id="book-date" class="book-date"></p>
         <div id="book-content"></div>
 
+        <!-- スマホ: スワイプでめくれることのお知らせ -->
+        <p class="swipe-hint" aria-hidden="true">‹ スワイプでページをめくる ›</p>
+
         <!-- 右下の角を押すと次の日へ -->
         <button id="next-day" class="page-curl page-curl-next" type="button"
                 aria-label="次の日" title="次の日"></button>
@@ -684,6 +687,28 @@
 
   $('previous-page-area').addEventListener('click', () => flipDay(-1));
   $('next-day').addEventListener('click', () => flipDay(1));
+
+  // スマホ: ページを左右にスワイプしてめくる(左へ = 次の日、右へ = 前の日)
+  // 縦のスクロール(日記が長いとき)と区別するため、横に大きく動いたときだけめくる
+  {
+    let sx = 0, sy = 0, tracking = false;
+    const page = document.querySelector('.book-column');
+    page.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) { tracking = false; return; }
+      tracking = true;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    page.addEventListener('touchend', e => {
+      if (!tracking) return;
+      tracking = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      flipDay(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    page.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+  }
 
   // キーボードの ← → でもめくれる
   document.addEventListener('keydown', e => {
