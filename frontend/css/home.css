@@ -1046,23 +1046,43 @@ main {
   }
 }
 
-/* スマホ:2ページは並べられないので、左ページは少しだけのぞかせる */
+/* スワイプのお知らせは、スマホだけ出す */
+.swipe-hint { display: none; }
+
+/* スマホ: 右のページだけを出し、スワイプでめくる */
 @media (max-width: 600px) {
   .day-modal {
-    --peek: 28px;                               /* 左ページがのぞく幅 */
     --pad: 12px;
-    --page-w: min(var(--book-w), calc(100vw - var(--peek) * 2 - var(--cover) * 2 - var(--pad) * 2));
-    --left: var(--peek);
+    --cover: 10px;
+    /* iPhone の Safari はアドレスバーの分 100vh が画面より大きいので、見えている高さ(dvh)で決める */
+    --book-h: min(600px, calc(100vh - 190px));
+    --book-h: min(600px, calc(100dvh - 190px));
+    --page-w: min(var(--book-w), calc(100vw - var(--cover) * 2 - var(--pad) * 2));
+    --left: 0px;                                /* 左ページは出さない */
+    padding-bottom: 96px;
   }
-  .book-page { padding: 36px 24px 52px; }
-  .left-page-hint {
-    top: 50%;
-    bottom: auto;
-    left: 8px;
-    transform: translateY(-50%);
-    writing-mode: vertical-rl;
-    font-size: 12px;
+  .book-left-page { display: none; }
+  .book-page {
+    padding: 34px 22px 50px;
+    border-radius: 12px;
   }
+  .swipe-hint {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 22px;
+    margin: 0;
+    color: rgba(104, 74, 59, .55);
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-align: center;
+    pointer-events: none;
+  }
+  .book-actions { top: calc(100% + var(--cover) + 12px); }
+  .book-action-buttons { flex-wrap: nowrap; gap: 8px; }
+  .choco-btn { padding: 10px 16px; font-size: 13px; gap: 6px; }
+  .choco-btn svg { width: 20px; height: 20px; }
 }
 
 
@@ -1366,5 +1386,5 @@ main {
 }
 /* スマホでは左ページはほとんど見えないので、デコは右ページだけ */
 @media (max-width: 600px) {
-  .deco-left { display: none; }
+  .deco-left, .deco-dots { display: none; }
 }
