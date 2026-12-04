@@ -1,7 +1,6 @@
 // ヘッダーの垂れるチョコ(svg.choco-drip)を動かす。
 //   1. いつも: 横に流れる波に合わせて、垂れた先がゆっくり伸び縮みする
-//   2. カーソルが近づくと: とけたチョコのように、カーソルの方へねっとり伸び、離れるとゆっくり戻る
-//      (ゼリーのように跳ね返ったりプルプル揺れたりはしない。重くて粘りのある動き)
+//   2. カーソルが近づくと: ゼリーのように、チョコがカーソルの方へとろっと伸び、動かした勢いでプルプル揺れる
 // どちらも、パスの形(d)の点を少しずつずらして作る。上の帯に近い点はほとんど動かさず、垂れた先ほど大きく動かす。
 (function () {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; // 動きを減らす設定の人には動かさない
@@ -11,15 +10,14 @@
   const PERIOD = 4200;    // 波が1周する時間(ミリ秒)
   const WAVELENGTH = 260; // 波の横の長さ(viewBox 1200 のうちの単位)
 
-  // ---- 2. カーソルに反応する、ねっとりした伸び ----
+  // ---- 2. カーソルに反応するプルプル ----
   const REACH_X = 130;    // カーソルの左右この幅(px)のチョコが反応する
   const REACH_Y = 90;     // チョコの先からこの距離(px)下までカーソルが来たら反応する
-  const PULL = 48;        // カーソルの方へ伸びる最大の長さ(viewBox の単位)
-  const FOLLOW = 0.05;    // 伸びる速さ(小さいほど、ねっとり)
-  const RELEASE = 0.016;  // 元に戻る速さ(伸びるより遅くして、重さを出す)
-  const DRAG = 0.04;      // カーソルを横に動かしたとき、チョコが引きずられる速さ
-  const SPREAD = 0.08;    // となりの点となじむ強さ(なめらかな形に保つ。大きいと波が伝わってゼリーっぽくなる)
-  const NODE_GAP = 15;    // 動きを計算する点の間隔(viewBox の単位)
+  const PULL = 40;        // カーソルの方へ伸びる最大の長さ(viewBox の単位)
+  const SPRING = 0.06;    // 元の形に戻ろうとする強さ
+  const DAMPING = 0.88;   // 揺れのおさまりやすさ(1に近いほど長く揺れる)
+  const RIPPLE = 0.22;    // となりへ揺れが伝わる強さ(ゼリーらしさ)
+  const NODE_GAP = 15;    // 揺れを計算する点の間隔(viewBox の単位)
 
   const VIEW_W = 1200, VIEW_H = 160;
   const DRIP_BOTTOM = 125; // チョコの先のいちばん下(viewBox の単位)
@@ -45,7 +43,7 @@
   // 横に並べたばねの点。チョコの各点は、自分の x に近い点の揺れを受け取る(1つの svg の中のパスは同じ揺れを共有する)
   function makeNodes() {
     const n = Math.ceil(VIEW_W / NODE_GAP) + 1;
-    return Array.from({ length: n }, () => ({ dx: 0, dy: 0 }));
+    return Array.from({ length: n }, () => ({ dx: 0, dy: 0, vx: 0, vy: 0 }));
   }
 
   function nodeAt(nodes, x) {
@@ -61,7 +59,7 @@
   }, { passive: true });
   document.addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; });
 
-  // 1コマ分、チョコの伸びを進める。ばね(勢い)を使わず、目標の形へ少しずつ近づけるだけなので、跳ね返らない
+  // 1コマ分、ばねを進める
   function stepNodes(svg) {
     const { nodes } = svg;
     const rect = svg.el.getBoundingClientRect();
@@ -77,20 +75,20 @@
     // チョコの先からカーソルまでの距離(viewBox の単位)。この分だけ、カーソルの方へ伸びる
     const stretch = Math.max(0, Math.min(PULL, (mouse.y - bottomPx) / uy + PULL * 0.6));
 
-    const next = nodes.map((p, i) => {
+    nodes.forEach((p, i) => {
       const nx = (i * NODE_GAP) * ux + rect.left;
       const fx = Math.max(0, 1 - Math.abs(mouse.x - nx) / REACH_X);
       const f = fx * (2 - fx) * fy; // 真ん中ほど強く、ふちはなめらかに弱く
       const targetY = stretch * f;
-      const targetX = Math.max(-PULL, Math.min(PULL, (mouse.vx / ux) * 1.2 * f)); // 横に動かすと、少し引きずられる
-      const a = nodes[Math.max(0, i - 1)], b = nodes[Math.min(nodes.length - 1, i + 1)];
-      const rate = targetY > p.dy ? FOLLOW : RELEASE;
-      return {
-        dy: p.dy + (targetY - p.dy) * rate + (a.dy + b.dy - 2 * p.dy) * SPREAD,
-        dx: p.dx + (targetX - p.dx) * (targetX ? DRAG : RELEASE) + (a.dx + b.dx - 2 * p.dx) * SPREAD,
-      };
+      const prev = nodes[Math.max(0, i - 1)], next = nodes[Math.min(nodes.length - 1, i + 1)];
+      p.vy += (targetY - p.dy) * SPRING + (prev.dy + next.dy - 2 * p.dy) * RIPPLE + (mouse.vy / uy) * 0.35 * f;
+      p.vx += (0 - p.dx) * SPRING + (prev.dx + next.dx - 2 * p.dx) * RIPPLE + (mouse.vx / ux) * 0.15 * f;
+      p.vy *= DAMPING; p.vx *= DAMPING;
     });
-    next.forEach((q, i) => { nodes[i].dy = q.dy; nodes[i].dx = q.dx; });
+    nodes.forEach((p) => {
+      p.dy = Math.max(-PULL, Math.min(PULL * 1.6, p.dy + p.vy));
+      p.dx = Math.max(-PULL, Math.min(PULL, p.dx + p.vx));
+    });
   }
 
   function build(parts, nodes, t) {
@@ -123,7 +121,7 @@
         stepNodes(svg);
         svg.paths.forEach(({ path, parts }) => path.setAttribute('d', build(parts, svg.nodes, t)));
       });
-      mouse.vx *= 0.85; mouse.vy *= 0.85; // カーソルが止まったら、横に引きずる力もなくす
+      mouse.vx *= 0.6; mouse.vy *= 0.6; // カーソルが止まったら勢いもなくす
       requestAnimationFrame(frame); // タブが裏にあるあいだはブラウザが自動で止める
     };
     requestAnimationFrame(frame);
