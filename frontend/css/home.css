@@ -459,6 +459,46 @@ main {
 }
 
 
+/* --- 欠けたかけら: マスの角の1つを、割れたようにギザギザに欠けさせる --- */
+.calendar-day.chip-tl { clip-path: polygon(0 46%, 8% 41%, 12% 33%, 21% 29%, 24% 19%, 33% 15%, 37% 6%, 45% 4%, 48% 0, 100% 0, 100% 100%, 0 100%); }
+.calendar-day.chip-tr { clip-path: polygon(0 0, 52% 0, 55% 4%, 63% 6%, 67% 15%, 76% 19%, 79% 29%, 88% 33%, 92% 41%, 100% 46%, 100% 100%, 0 100%); }
+.calendar-day.chip-bl { clip-path: polygon(0 0, 100% 0, 100% 100%, 48% 100%, 45% 96%, 37% 94%, 33% 85%, 24% 81%, 21% 71%, 12% 67%, 8% 59%, 0 54%); }
+.calendar-day.chip-br { clip-path: polygon(0 0, 100% 0, 100% 54%, 92% 59%, 88% 67%, 79% 71%, 76% 81%, 67% 85%, 63% 94%, 55% 96%, 52% 100%, 0 100%); }
+
+/* --- 包装紙つきのかけら: 下半分を、上のふちから銀紙がのぞく赤い包装紙で包む --- */
+.calendar-day.wrapped { overflow: visible; }   /* 斜めの面(ふち)ごと包めるように。このマスには写真は来ない */
+.calendar-day.wrapped .wrapper {
+  position: absolute;
+  z-index: 3;
+  left: calc(-1 * var(--bevel));
+  right: calc(-1 * var(--bevel));
+  bottom: calc(-1 * var(--bevel));
+  height: 52%;
+  pointer-events: none;
+  /* 赤い紙: 細い横じまと、まん中あたりの白い線 */
+  background:
+    linear-gradient(180deg, transparent 46%, rgba(255,255,255,.85) 46% 50%, transparent 50% 56%, rgba(255,255,255,.5) 56% 58%, transparent 58%),
+    repeating-linear-gradient(180deg, rgba(0,0,0,.06) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, #e2282f, #b5141c);
+  box-shadow: 0 -2px 4px rgba(0, 0, 0, .35);
+}
+/* 銀紙: 赤い紙の上のふちから、しわしわのふちが少しのぞく */
+.calendar-day.wrapped .wrapper::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  bottom: 100%;
+  height: clamp(6px, 1vw, 12px);
+  background:
+    repeating-linear-gradient(110deg, rgba(255,255,255,.7) 0 3px, transparent 3px 8px),
+    linear-gradient(180deg, #f2f3f6, #a9adb6);
+  clip-path: polygon(0 100%, 0 40%, 6% 10%, 12% 55%, 19% 5%, 26% 50%, 33% 15%, 40% 60%, 47% 0, 54% 45%, 61% 10%, 68% 55%, 75% 5%, 82% 50%, 89% 15%, 95% 55%, 100% 20%, 100% 100%);
+}
+/* 包装紙で隠れないよう、数字は上の半分へ */
+.calendar-day.wrapped .day-num { position: absolute; top: 14%; left: 0; right: 0; text-align: center; z-index: 4; }
+.calendar-day.wrapped.has-post::after { z-index: 4; }
+
+
 /* =========================================
    スマホ(狭い画面)
    ========================================= */
