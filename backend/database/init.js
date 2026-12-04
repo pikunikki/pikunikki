@@ -49,6 +49,20 @@ async function migrateExchangedUserId(conn) {
   console.log('migrated posts: added exchanged_with_user_id');
 }
 
+// 落書きの許可の列がない既存DBに追加する(今までどおり「許可」にしておく)
+async function migrateDoodleAllowed(conn) {
+  const [p] = await conn.query("SHOW COLUMNS FROM posts LIKE 'doodle_allowed'");
+  if (!p.length) {
+    await conn.query('ALTER TABLE posts ADD COLUMN doodle_allowed TINYINT(1) NOT NULL DEFAULT 1 AFTER exchanged_with_user_id');
+    console.log('migrated posts: added doodle_allowed');
+  }
+  const [s] = await conn.query("SHOW COLUMNS FROM shared_posts LIKE 'allow_doodle'");
+  if (!s.length) {
+    await conn.query('ALTER TABLE shared_posts ADD COLUMN allow_doodle TINYINT(1) NOT NULL DEFAULT 1 AFTER status');
+    console.log('migrated shared_posts: added allow_doodle');
+  }
+}
+
 (async () => {
   const conn = await mysql.createConnection({ ...dbConfig, multipleStatements: true, charset: 'utf8mb4' });
   for (const f of ['schema.sql', 'seed.sql']) {
@@ -65,5 +79,6 @@ async function migrateExchangedUserId(conn) {
     );
     console.log('migrated shared_posts: added status');
   }
+  await migrateDoodleAllowed(conn);
   await conn.end();
 })().catch((e) => { console.error(e.message); process.exit(1); });

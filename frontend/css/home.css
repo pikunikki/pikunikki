@@ -1094,3 +1094,25 @@ main {
   border-radius: 4px;
 }
 .exchange-chooser span { min-width: 0; overflow-wrap: anywhere; }
+
+/* 相手に落書きを許可するかのチェック */
+.doodle-permit {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 12px;
+  padding: 8px 10px;
+  border: 1px dashed #b08a5a;
+  border-radius: 6px;
+  font-size: .85rem;
+  line-height: 1.5;
+  color: #4e2a18;
+  cursor: pointer;
+}
+.doodle-permit input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: #684a3b; }
+/* 落書きできるかのお知らせ */
+.doodle-note {
+  margin: 4px 0 0;
+  font-size: .8rem;
+  color: #8a6a50;
+}
