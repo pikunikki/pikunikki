@@ -31,6 +31,8 @@
 
   if (!post || !post.photo) {
     $('doodle-status').textContent = '落書きできる写真が見つかりませんでした';
+  } else if (post.canDoodle === false) {
+    $('doodle-status').textContent = '交換した相手が、この写真への落書きを許可していません';
   } else {
     const img = new Image();
     img.onload = () => {

@@ -10,7 +10,7 @@ GRANT ALL ON pikunikki.* TO 'pikunikki'@'localhost';
 cd backend
 npm install
 cp .env.example .env   # DB接続情報を編集
-npm run db:init        # テーブル作成 + キャラ初期データ(旧スキーマのDBは email・user_code・exchanged_with_user_id 列を自動追加。既存ユーザーのIDは user<番号>)
+npm run db:init        # テーブル作成 + キャラ初期データ(旧スキーマのDBは email・user_code・exchanged_with_user_id・落書きの許可の列を自動追加。既存ユーザーのIDは user<番号>)
 npm start              # http://localhost:3000
 ```
 
@@ -43,7 +43,7 @@ rm uploads/*           # 投稿した画像も消す場合
 | POST | /api/login | `{email,password}` |
 | POST | /api/logout | |
 | GET | /api/me | 自分の情報＋投稿数(要ログイン) |
-| GET | /api/posts | 自分の投稿一覧(要ログイン) |
+| GET | /api/posts | 自分の投稿一覧(要ログイン)。`canDoodle`: その写真に落書きできるか(交換で受け取った写真は、相手が許可したときだけ) |
 | POST | /api/posts | multipart: `text`(必須), `photo`(任意, 5MBまで) |
 | PUT | /api/me/character | `{character}` キャラ変更 |
 | PUT | /api/me/name | `{nickname}` ニックネーム変更(1〜50文字) |
@@ -57,11 +57,12 @@ rm uploads/*           # 投稿した画像も消す場合
 | POST | /api/friend-requests | `{receiverId}` 友達申請を送る |
 | POST | /api/friend-requests/:id/accept | 申請を承認(友達になる) |
 | POST | /api/friend-requests/:id/reject | 申請を拒否 |
-| POST | /api/posts/:id/share | `{receiverId}` 自分の日記の交換申請を友達に送る |
-| GET | /api/shared-post-requests | 自分宛ての未返事の交換申請 |
-| POST | /api/shared-post-requests/:id/accept | `{myPostId}` 交換を承認。`myPostId` は交換に使う同じ日の自分の日記(日記が2つ以上ある日は必須、1つなら省略可) |
+| POST | /api/posts/:id/share | `{receiverId, allowDoodle}` 自分の日記の交換申請を友達に送る。`allowDoodle`: 相手に自分の写真への落書きを許可するか(省略時は許可) |
+| GET | /api/shared-post-requests | 自分宛ての未返事の交換申請(`allowDoodle`: 相手があなたに落書きを許可しているか) |
+| POST | /api/shared-post-requests/:id/accept | `{myPostId, allowDoodle}` 交換を承認。`myPostId` は交換に使う同じ日の自分の日記(日記が2つ以上ある日は必須、1つなら省略可)。`allowDoodle`: 相手に自分の写真への落書きを許可するか(省略時は許可) |
 | POST | /api/shared-post-requests/:id/reject | 交換を拒否 |
 | GET | /api/sent-share-requests | 自分が送った日記の交換申請と状態 `status`: pending(承認待ち) / accepted(交換済み) / rejected(拒否) / cancelled(ほかの友達と交換したので取り消し) |
 | DELETE | /api/sent-share-requests/:postId/:receiverId | 承認待ちの交換申請を取り消す |
+| PUT | /api/posts/:id/photo | multipart: `photo` 写真を落書きしたものに差しかえる。交換で受け取った写真は、相手が許可していないと 403 |
 
 `frontend/` を静的配信しているので、`http://localhost:3000/` で開けば同一オリジンでCookieが使えます。

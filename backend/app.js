@@ -60,6 +60,8 @@ const SELECT_POSTS = `SELECT p.*, x.username AS partner_name
 
 // exchanged / fromName: 友達と内容を交換した投稿かどうかと、交換相手の名前。
 // 名前は相手の今のニックネーム。相手が退会していたら、交換したときに保存した名前(exchanged_with)を使う
+// canDoodle: この写真に落書きできるか(自分の写真はいつでも。交換で受け取った写真は、相手が許可したときだけ)
+const canDoodlePost = (p) => !p.exchanged_with || !!p.doodle_allowed;
 const toPost = (p) => ({
   id: p.id,
   text: p.text,
@@ -67,7 +69,11 @@ const toPost = (p) => ({
   date: p.created_at,
   exchanged: !!p.exchanged_with,
   fromName: p.exchanged_with ? (p.partner_name || p.exchanged_with) : null,
+  canDoodle: !!p.photo_path && canDoodlePost(p),
 });
+
+// 落書きの許可。送られてこなければ、今までどおり「許可」
+const allowDoodleOf = (body) => (body?.allowDoodle === false ? 0 : 1);
 
 app.get('/api/characters', wrap(async (req, res) => {
   const [rows] = await pool.query('SELECT id, emoji, name FROM characters ORDER BY id');
@@ -415,7 +421,7 @@ app.post('/api/friend-requests/:id/accept', auth, wrap(async (req, res) => {
   }
 }));
 
-// 交換申請を送る(自分の未交換の投稿を、友達に)
+// 交換申請を送る(自分の未交換の投稿を、友達に)。allowDoodle: 相手に自分の写真への落書きを許可するか
 app.post('/api/posts/:id/share', auth, wrap(async (req, res) => {
   const postId = Number(req.params.id);
   const receiverId = Number(req.body?.receiverId);
@@ -456,9 +462,9 @@ app.post('/api/posts/:id/share', auth, wrap(async (req, res) => {
   try {
     await pool.query(
       `INSERT INTO shared_posts
-       (post_id, sender_id, receiver_id, status)
-       VALUES (?, ?, ?, 'pending')`,
-      [postId, req.user.id, receiverId]
+       (post_id, sender_id, receiver_id, status, allow_doodle)
+       VALUES (?, ?, ?, 'pending', ?)`,
+      [postId, req.user.id, receiverId, allowDoodleOf(req.body)]
     );
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
@@ -473,7 +479,7 @@ app.post('/api/posts/:id/share', auth, wrap(async (req, res) => {
 // 自分宛ての未承認の交換申請(id は申請元の投稿ID)
 app.get('/api/shared-post-requests', auth, wrap(async (req, res) => {
   const [rows] = await pool.query(
-    `SELECT sp.post_id AS id, sp.sender_id AS senderId,
+    `SELECT sp.post_id AS id, sp.sender_id AS senderId, sp.allow_doodle AS allowDoodle,
             u.username AS senderName, p.created_at AS postDate
      FROM shared_posts sp
      JOIN users u ON u.id = sp.sender_id
@@ -489,6 +495,7 @@ app.get('/api/shared-post-requests', auth, wrap(async (req, res) => {
     date: row.postDate, // 交換に出された投稿の日(同じ日の自分の投稿と交換する)
     senderId: row.senderId,
     senderName: row.senderName,
+    allowDoodle: !!row.allowDoodle, // 相手が、あなたに落書きを許可しているか
     isShareRequest: true,
   })));
 }));
@@ -498,7 +505,7 @@ app.get('/api/shared-post-requests', auth, wrap(async (req, res) => {
 //   ほかの友達と先に交換が成立して自動で取り消されたものは 'cancelled' として返す
 app.get('/api/sent-share-requests', auth, wrap(async (req, res) => {
   const [rows] = await pool.query(
-    `SELECT sp.post_id AS postId, sp.receiver_id AS receiverId, sp.status, sp.created_at AS sentAt,
+    `SELECT sp.post_id AS postId, sp.receiver_id AS receiverId, sp.status, sp.created_at AS sentAt, sp.allow_doodle AS allowDoodle,
             p.created_at AS postDate, p.exchanged_with IS NOT NULL AS postExchanged,
             u.username AS receiverName, u.user_code AS receiverUserId, u.character_id AS receiverCharacter
      FROM shared_posts sp
@@ -510,6 +517,7 @@ app.get('/api/sent-share-requests', auth, wrap(async (req, res) => {
   );
   res.json(rows.map(({ postExchanged, ...r }) => ({
     ...r,
+    allowDoodle: !!r.allowDoodle,
     status: r.status === 'rejected' && postExchanged ? 'cancelled' : r.status,
   })));
 }));
@@ -531,6 +539,7 @@ app.delete('/api/sent-share-requests/:postId/:receiverId', auth, wrap(async (req
 //           body の myPostId で、交換に使う自分の投稿を選べる。
 //           選ばなかった場合、同じ日の未交換の投稿が1件だけならそれを使い、2件以上なら選ぶよう求める(409)
 //           入れ替え後は、お互い自分の元の内容は見えなくなる
+//           body の allowDoodle で、相手に自分の写真への落書きを許可するか選べる(申請した側は申請のときに選んでいる)
 app.post('/api/shared-post-requests/:id/:action', auth, wrap(async (req, res) => {
   const { action } = req.params;
   const senderPostId = Number(req.params.id);
@@ -553,7 +562,7 @@ app.post('/api/shared-post-requests/:id/:action', auth, wrap(async (req, res) =>
 
     // 自分宛ての未承認の申請か確認
     const [reqs] = await conn.query(
-      `SELECT 1 FROM shared_posts
+      `SELECT allow_doodle FROM shared_posts
        WHERE post_id = ? AND receiver_id = ? AND status = 'pending' FOR UPDATE`,
       [senderPostId, req.user.id]
     );
@@ -608,14 +617,15 @@ app.post('/api/shared-post-requests/:id/:action', auth, wrap(async (req, res) =>
       return res.status(409).json({ error: 'すでに交換済みの投稿です' });
     }
 
-    // 入れ替え: 相手の投稿には自分の内容、自分の投稿には相手の内容
+    // 入れ替え: 相手の投稿には自分の内容、自分の投稿には相手の内容。
+    // 落書きしてよいかは、写真の元の持ち主が決めたとおりにする
     await conn.query(
-      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ?, exchanged_with_user_id = ? WHERE id = ?`,
-      [mine.text, mine.photo_path, mine.username, mine.owner_id, theirs.id]
+      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ?, exchanged_with_user_id = ?, doodle_allowed = ? WHERE id = ?`,
+      [mine.text, mine.photo_path, mine.username, mine.owner_id, allowDoodleOf(req.body), theirs.id]
     );
     await conn.query(
-      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ?, exchanged_with_user_id = ? WHERE id = ?`,
-      [theirs.text, theirs.photo_path, theirs.username, theirs.owner_id, mine.id]
+      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = ?, exchanged_with_user_id = ?, doodle_allowed = ? WHERE id = ?`,
+      [theirs.text, theirs.photo_path, theirs.username, theirs.owner_id, reqs[0].allow_doodle ? 1 : 0, mine.id]
     );
 
     // この申請を承認済みに。内容が変わるので、2つの投稿に残っている他の保留中の申請は拒否にする
@@ -672,6 +682,10 @@ app.put('/api/posts/:id/photo', auth, upload.single('photo'), wrap(async (req, r
   if (!row) {
     fs.unlink(req.file.path, () => {});
     return res.status(404).json({ error: '投稿が見つかりません' });
+  }
+  if (!canDoodlePost(row)) {
+    fs.unlink(req.file.path, () => {});
+    return res.status(403).json({ error: '交換した相手が、この写真への落書きを許可していません' });
   }
   await pool.query('UPDATE posts SET photo_path = ? WHERE id = ?', [req.file.filename, row.id]);
   const [[updated]] = await pool.query(`${SELECT_POSTS} WHERE p.id = ?`, [row.id]);

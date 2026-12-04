@@ -190,6 +190,10 @@
       <div class="friend-picker-panel">
         <button id="close-friend-picker" type="button">×</button>
         <h2 id="friend-picker-title">交換する友達を選ぶ</h2>
+        <label class="doodle-permit">
+          <input type="checkbox" id="share-allow-doodle" checked>
+          相手に、わたしの写真への落書きを許可する
+        </label>
         <div id="friend-list"></div>
         <p id="friend-message" role="status"></p>
       </div>
@@ -267,6 +271,7 @@
       return;
     }
     $('friend-picker-title').textContent = '交換する友達を選ぶ';
+    $('share-allow-doodle').checked = true;
     $('friend-picker').hidden = false;
     loadFriends();
   }
@@ -313,6 +318,22 @@
         label.textContent = `${post.senderName}さんから交換申請`;
         article.appendChild(label);
 
+        // 相手が落書きを許可しているか
+        const theirDoodle = document.createElement('p');
+        theirDoodle.className = 'doodle-note';
+        theirDoodle.textContent = post.allowDoodle
+          ? `${post.senderName}さんの写真に落書きできます`
+          : `${post.senderName}さんは写真への落書きを許可していません`;
+        article.appendChild(theirDoodle);
+
+        // こちらも、相手に落書きを許可するか選ぶ
+        const permit = document.createElement('label');
+        permit.className = 'doodle-permit';
+        const permitBox = document.createElement('input');
+        permitBox.type = 'checkbox';
+        permitBox.checked = true;
+        permit.append(permitBox, `${post.senderName}さんに、わたしの写真への落書きを許可する`);
+
         const actions = document.createElement('div');
         actions.className = 'share-request-actions';
 
@@ -354,6 +375,7 @@
           article.appendChild(chooser);
           accept.disabled = true; // 選ぶまで押せない
         }
+        if (canExchange) article.appendChild(permit);
 
         accept.addEventListener('click', () => {
           const chosen = chooser && chooser.querySelector('input:checked');
@@ -364,7 +386,7 @@
             : 'この日の写真と日記が相手のものと入れ替わります。元には戻せません。よろしいですか？';
           if (!confirm(msg)) return;
           try {
-            answerShareRequest(post.id, 'accept', myPostId);
+            answerShareRequest(post.id, 'accept', myPostId, permitBox.checked);
             location.reload();
           } catch (error) {
             $('share-message').textContent = error.message;
@@ -401,6 +423,12 @@
           ex.className = 'exchanged-label';
           ex.textContent = `${post.fromName}さんと交換した日`;
           article.appendChild(ex);
+          if (post.photo && post.canDoodle === false) {
+            const nd = document.createElement('p');
+            nd.className = 'doodle-note';
+            nd.textContent = `${post.fromName}さんは、この写真への落書きを許可していません`;
+            article.appendChild(nd);
+          }
         }
         const text = document.createElement('p');
         text.className = 'post-text';
@@ -414,7 +442,8 @@
           ul.className = 'sent-status';
           sent.forEach(r => {
             const li = document.createElement('li');
-            li.textContent = `${r.receiverName}さんへの交換申請: ${SHARE_STATUS_LABEL[r.status]}`;
+            li.textContent = `${r.receiverName}さんへの交換申請: ${SHARE_STATUS_LABEL[r.status]}`
+              + (r.status === 'pending' ? `(落書き: ${r.allowDoodle ? '許可' : '許可しない'})` : '');
             li.className = 'sent-' + r.status;
             ul.appendChild(li);
           });
@@ -427,7 +456,7 @@
 
     // 交換できる(自分の・未交換の)投稿がある日だけ「友達と交換する」を出す
     const canShare = list.some(post => !post.isShareRequest && !post.exchanged);
-    const canDoodle = list.some(post => !post.isShareRequest && post.photo);
+    const canDoodle = list.some(post => !post.isShareRequest && post.photo && post.canDoodle !== false);
     $('share-post').hidden = !canShare;
     $('doodle-post').hidden = !canDoodle;
     $('book-actions').hidden = !(canShare || canDoodle);
@@ -502,7 +531,7 @@
     const result = api(
       'POST',
       `/api/posts/${selectedPostId}/share`,
-      { receiverId }
+      { receiverId, allowDoodle: $('share-allow-doodle').checked }
     );
 
     if (!result.ok) {
@@ -532,7 +561,7 @@
   // 写真への落書き画面へ(サーバー=投稿ID / デモ=投稿の date で投稿を指定)
   $('doodle-post').addEventListener('click', () => {
     const list = byDate[keyOf(viewYear, viewMonth, selectedDay)] || [];
-    const target = list.find(p => !p.isShareRequest && p.photo);
+    const target = list.find(p => !p.isShareRequest && p.photo && p.canDoodle !== false);
     if (!target) return;
     location.href = 'doodle.html?post=' + encodeURIComponent(target.id ?? new Date(target.date).getTime());
   });

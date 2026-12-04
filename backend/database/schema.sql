@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS posts (
   photo_path     VARCHAR(255) NULL,
   exchanged_with VARCHAR(50) NULL,                 -- 交換したときの相手のニックネーム(NULL=未交換)。相手が退会したときの表示用
   exchanged_with_user_id INT NULL,                 -- 交換した相手のユーザー番号。表示する名前はここから最新のものを引く(相手が退会したら NULL)
+  doodle_allowed TINYINT(1) NOT NULL DEFAULT 1,    -- 交換で受け取った写真に落書きしてよいか(写真の元の持ち主が決める。未交換の投稿は常に落書きできる)
   created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_posts_user_created (user_id, created_at),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -81,6 +82,7 @@ CREATE TABLE IF NOT EXISTS shared_posts (
   receiver_id INT NOT NULL,
   status      ENUM('pending', 'accepted', 'rejected')
               NOT NULL DEFAULT 'pending',
+  allow_doodle TINYINT(1) NOT NULL DEFAULT 1,  -- 申請した人が、相手に自分の写真への落書きを許可するか
   created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
   PRIMARY KEY (post_id, receiver_id),
