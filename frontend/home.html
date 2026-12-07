@@ -725,13 +725,28 @@
   // キーボードの ← → でもめくれる
   document.addEventListener('keydown', e => {
     if ($('day-modal').hidden || !$('friend-picker').hidden) return;
+    if ($('day-modal').classList.contains('is-closing')) return;
     if (e.key === 'ArrowLeft') flipDay(-1);
     if (e.key === 'ArrowRight') flipDay(1);
   });
 
-  $('close-day-modal').addEventListener('click', () => {
-    $('day-modal').hidden = true;
+  // 本を閉じる: 表紙が右へ戻って閉じ、本が沈んで消えてから隠す
+  function closeBook() {
+    const modal = $('day-modal');
+    if (modal.hidden || modal.classList.contains('is-closing')) return;
+    modal.classList.remove('is-opening');
+    if (reduceMotion) { modal.hidden = true; return; }
+    void modal.offsetWidth;            // 開く途中で閉じても、最初から閉じる動きにする
+    modal.classList.add('is-closing');
+  }
+  $('day-modal').addEventListener('animationend', e => {
+    if (e.animationName !== 'bookPopOut') return;
+    const modal = $('day-modal');
+    modal.classList.remove('is-closing');
+    modal.hidden = true;
   });
+
+  $('close-day-modal').addEventListener('click', closeBook);
 
   $('close-friend-picker').addEventListener('click', () => {
     $('friend-picker').hidden = true;
@@ -740,9 +755,7 @@
   });
 
   $('day-modal').addEventListener('click', e => {
-    if (e.target === $('day-modal')) {
-      $('day-modal').hidden = true;
-    }
+    if (e.target === $('day-modal')) closeBook();
   });
 
   function changeMonth(diff) {

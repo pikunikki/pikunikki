@@ -1420,7 +1420,8 @@ main {
 }
 
 /* 表紙: 右ページ+カバーの厚みをおおう。左端(背表紙)を軸にまわる */
-.day-modal.is-opening .book-cover {
+.day-modal.is-opening .book-cover,
+.day-modal.is-closing .book-cover {
   display: block;
   position: absolute;
   top: calc(var(--cover) * -1);
@@ -1431,6 +1432,8 @@ main {
   pointer-events: none;
   transform-origin: left center;
   transform-style: preserve-3d;
+}
+.day-modal.is-opening .book-cover {
   animation: coverOpen 1s cubic-bezier(.55, .05, .35, 1) .35s both;
 }
 .book-cover > div {
@@ -1464,8 +1467,8 @@ main {
   color: #e8c47a;
   font-family: var(--site-font);
   text-align: center;
-  animation: coverShade 1s linear .35s both;
 }
+.day-modal.is-opening .cover-front { animation: coverShade 1s linear .35s both; }
 .cover-title {
   font-size: clamp(28px, 9vw, 44px);
   letter-spacing: .12em;
@@ -1496,8 +1499,8 @@ main {
     radial-gradient(rgba(0, 0, 0, .2) 1px, transparent 1.5px) 0 0 / 5px 5px,
     #5a3220;
   box-shadow: inset 0 0 0 3px #b8893c;
-  animation: coverBackFade 1s linear .35s both;
 }
+.day-modal.is-opening .cover-back { animation: coverBackFade 1s linear .35s both; }
 
 /* 閉じている間は、左側(革と左ページ)を隠しておく。
    表紙が真上(90度)を越えたところで出す */
@@ -1548,9 +1551,77 @@ main {
   to   { opacity: 1; transform: none; }
 }
 
+/* ---------------------------------------------------------
+   本を閉じるアニメーション(開くときの逆再生)
+   表紙が右へ戻って閉じ、閉じた本がすっと沈んで消える。
+   JS が .day-modal に .is-closing を付け、終わったら隠す
+   --------------------------------------------------------- */
+.day-modal.is-closing { animation: modalFadeOut .35s ease-in .8s both; }
+
+/* ボタンは最初に消す */
+.day-modal.is-closing .book-actions { animation: fadeDownOut .2s ease-in both; }
+
+/* 表紙のうらが左にふわっと出てきて、右へ倒れて閉じる */
+.day-modal.is-closing .book-cover {
+  animation: coverClose .8s cubic-bezier(.55, .05, .35, 1) both;
+}
+.day-modal.is-closing .cover-back  { animation: coverBackFadeIn .8s linear both; }
+.day-modal.is-closing .cover-front { animation: coverShadeClose .8s linear both; }
+
+/* 表紙が真上(90度)を越えたら、左側(革と左ページ)を隠す */
+.day-modal.is-closing .book-spread::before {
+  animation: hideLeftCover 1.15s linear both;
+}
+.day-modal.is-closing .book-left-page {
+  animation: hideLeftPage 1.15s linear both;
+}
+
+/* 閉じた本が沈んで消える */
+.day-modal.is-closing .book-spread {
+  animation: bookPopOut .35s cubic-bezier(.5, 0, .75, 0) .8s both;
+}
+
+@keyframes modalFadeOut {
+  from { background-color: rgba(58, 27, 14, .55); }
+  to   { background-color: rgba(58, 27, 14, 0); }
+}
+@keyframes fadeDownOut {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(10px); }
+}
+@keyframes coverClose {
+  from { transform: perspective(2200px) rotateY(-180deg); }
+  to   { transform: perspective(2200px) rotateY(0); }
+}
+@keyframes coverBackFadeIn {
+  0%        { opacity: 0; }
+  20%, 100% { opacity: 1; }
+}
+@keyframes coverShadeClose {
+  0%   { filter: brightness(1.25); }
+  50%  { filter: brightness(1.25); }
+  100% { filter: brightness(1); }
+}
+@keyframes hideLeftCover {
+  0%, 33%   { clip-path: inset(0 0 0 0); }
+  34%, 100% { clip-path: inset(0 0 0 calc(var(--left) + var(--cover))); }
+}
+@keyframes hideLeftPage {
+  0%, 33%   { visibility: visible; }
+  34%, 100% { visibility: hidden; }
+}
+@keyframes bookPopOut {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(40px) scale(.85); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .day-modal.is-opening,
   .day-modal.is-opening *,
-  .day-modal.is-opening .book-spread::before { animation: none !important; }
-  .day-modal.is-opening .book-cover { display: none; }
+  .day-modal.is-opening .book-spread::before,
+  .day-modal.is-closing,
+  .day-modal.is-closing *,
+  .day-modal.is-closing .book-spread::before { animation: none !important; }
+  .day-modal.is-opening .book-cover,
+  .day-modal.is-closing .book-cover { display: none; }
 }
