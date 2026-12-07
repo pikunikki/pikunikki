@@ -1405,24 +1405,33 @@ main {
 
 
 /* =========================================================
-   10. 本を開くアニメーション
-       カレンダーの日付を押すと、閉じた本(表紙)が現れて、
-       表紙が背表紙を軸に左へひらき、日記のページが見える。
-       JS が .day-modal に .is-opening を付けている間だけ動く
+   10. 本を開く・閉じるアニメーション
+       JS が表紙(無地の革)と紙を、縦に細く分けた帯をつなげて作る。
+       帯ごとに少しずつ角度をずらして回すので、紙のようにしなってめくれる
    ========================================================= */
-.book-cover { display: none; }
 
+/* 開く: 背景が暗くなり、閉じた本が出てくる。ボタンはひらききってから */
 .day-modal.is-opening { animation: modalFadeIn .35s ease-out both; }
-
-/* 閉じた本がふわっと手前に出てくる */
 .day-modal.is-opening .book-spread {
   animation: bookPopIn .4s cubic-bezier(.2, .9, .3, 1.15) both;
 }
+.day-modal.is-opening .book-actions { animation: fadeUpIn .35s ease-out 1.6s both; }
 
-/* 表紙: 右ページ+カバーの厚みをおおう。左端(背表紙)を軸にまわる */
-.day-modal.is-opening .book-cover,
-.day-modal.is-closing .book-cover {
-  display: block;
+/* 閉じる: ボタンが先に消え、最後に本が沈んで消える */
+.day-modal.is-closing .book-actions { animation: fadeDownOut .2s ease-in both; }
+.day-modal.book-out { animation: modalFadeOut .35s ease-in both; }
+.day-modal.book-out .book-spread {
+  animation: bookPopOut .35s cubic-bezier(.5, 0, .75, 0) both;
+}
+
+/* 本が閉じている間は、左側(革と左ページ)を隠す */
+.day-modal.left-hidden .book-spread::before {
+  clip-path: inset(0 0 0 calc(var(--left) + var(--cover)));
+}
+.day-modal.left-hidden .book-left-page { visibility: hidden; }
+
+/* めくれる表紙と紙をのせる層(右ページ+カバーの厚みと同じ大きさ) */
+.flip-layer {
   position: absolute;
   top: calc(var(--cover) * -1);
   right: calc(var(--cover) * -1);
@@ -1430,198 +1439,186 @@ main {
   left: 0;
   z-index: 20;
   pointer-events: none;
-  transform-origin: left center;
-  transform-style: preserve-3d;
+  transition: opacity .2s;
 }
-.day-modal.is-opening .book-cover {
-  animation: coverOpen 1s cubic-bezier(.55, .05, .35, 1) .35s both;
-}
-.book-cover > div {
+.flip-layer.fade-in { animation: layerFadeIn .15s ease-out both; }
+.flip-layer.fading { opacity: 0; }
+
+/* 閉じた本の厚み: 右と下に紙の束が重なり、その下に裏表紙 */
+.closed-edge {
   position: absolute;
   inset: 0;
+  z-index: 1;
+  border-radius: 4px 16px 16px 4px;
+  box-shadow:
+    1px 1px 0 #fffaf0,  2px 2px 0 #e9d8b0,
+    3px 3px 0 #fffaf0,  4px 4px 0 #e2cd9c,
+    5px 5px 0 #fffaf0,  6px 6px 0 #e9d8b0,
+    7px 7px 0 #fffaf0,  8px 8px 0 #dcc28a,
+    9px 9px 0 #fffaf0,  10px 10px 0 #e2cd9c,
+    11px 11px 0 #fff4dc,
+    12px 12px 0 #5a3220, 13px 13px 0 #4a2818, 14px 14px 0 #3a1b0e,
+    18px 24px 30px rgba(58, 27, 14, .55);
+  transition: opacity .25s;
+}
+
+/* 帯(つながった帯の先頭が、背表紙を軸に回る) */
+.flip-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  animation: curlBend var(--dur) cubic-bezier(.45, .05, .35, 1) var(--delay) both var(--dir);
+}
+.flip-strip .flip-strip { left: 100%; }
+.flip-strip.flip-root {
+  animation:
+    curlBase var(--dur) cubic-bezier(.45, .05, .35, 1) var(--delay) both var(--dir),
+    zSwap    var(--dur) cubic-bezier(.45, .05, .35, 1) var(--delay) both var(--dir);
+}
+.flip-leather { --bend: -2.5deg; }   /* 革は少しだけしなる */
+.flip-paper   { --bend: -9deg; }     /* 紙はよくしなる */
+
+.flip-face {
+  position: absolute;
+  inset: 0 -1px 0 0;                  /* 帯のすき間が見えないよう少し重ねる */
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  animation: curlShade var(--dur) cubic-bezier(.45, .05, .35, 1) var(--delay) both var(--dir);
 }
+.flip-face.back { transform: rotateY(180deg); }
+.flip-face.last { right: 0; }
 
-/* 表紙のおもて: 革 + 金の縁取り + タイトル */
-.cover-front {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  border-radius: 4px 18px 18px 4px;
+/* 表紙: 無地の革 */
+.flip-leather .flip-face {
   background:
     linear-gradient(to right,
-      rgba(0, 0, 0, .45) 0, rgba(255, 255, 255, .12) 14px,
-      rgba(255, 255, 255, 0) 44px, rgba(0, 0, 0, .15) 100%),
+      rgba(0, 0, 0, .45) 0, rgba(255, 255, 255, .1) 14px,
+      rgba(255, 255, 255, 0) 44px, rgba(0, 0, 0, .15) 100%) var(--x) 0 / var(--W) 100% no-repeat,
     radial-gradient(rgba(0, 0, 0, .2) 1px, transparent 1.5px) 0 0 / 5px 5px,
     #5a3220;
-  box-shadow:
-    inset 0 0 0 3px #b8893c,
-    inset 0 0 0 5px rgba(58, 27, 14, .7),
-    inset 0 0 0 7px rgba(232, 196, 122, .35),
-    inset 0 0 0 22px transparent,
-    inset 0 0 0 24px rgba(232, 196, 122, .55),
-    6px 12px 28px rgba(58, 27, 14, .6);
-  color: #e8c47a;
-  font-family: var(--site-font);
-  text-align: center;
 }
-.day-modal.is-opening .cover-front { animation: coverShade 1s linear .35s both; }
-.cover-title {
-  font-size: clamp(28px, 9vw, 44px);
-  letter-spacing: .12em;
-  text-shadow: 0 1px 0 rgba(255, 236, 190, .35), 0 -1px 0 rgba(0, 0, 0, .5);
-}
-.cover-sub {
-  font-size: 12px;
-  letter-spacing: .18em;
-  opacity: .8;
-}
-.cover-heart {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--deco-1) 70%, #fff), var(--deco-1) 55%, color-mix(in srgb, var(--deco-1) 70%, #000));
-  box-shadow: 0 2px 4px rgba(0, 0, 0, .35), inset 0 0 0 5px color-mix(in srgb, var(--deco-1) 80%, #000);
-  color: color-mix(in srgb, var(--deco-1) 55%, #fff);
-  font-size: 22px;
-  line-height: 52px;
-}
-
-/* 表紙のうら(ひらいたあと左に来る面) */
-.cover-back {
-  transform: rotateY(180deg);
-  border-radius: 18px 4px 4px 18px;
+.flip-leather .flip-face.back {
   background:
-    linear-gradient(to left, rgba(0, 0, 0, .35) 0, rgba(0, 0, 0, 0) 40px),
+    linear-gradient(to left, rgba(0, 0, 0, .35) 0, rgba(0, 0, 0, 0) 40px) var(--x) 0 / var(--W) 100% no-repeat,
     radial-gradient(rgba(0, 0, 0, .2) 1px, transparent 1.5px) 0 0 / 5px 5px,
-    #5a3220;
-  box-shadow: inset 0 0 0 3px #b8893c;
+    #4e2a1a;
 }
-.day-modal.is-opening .cover-back { animation: coverBackFade 1s linear .35s both; }
+.flip-leather .flip-face.front.last { border-radius: 0 18px 18px 0; }
+.flip-leather .flip-face.back.last  { border-radius: 18px 0 0 18px; }
 
-/* 閉じている間は、左側(革と左ページ)を隠しておく。
-   表紙が真上(90度)を越えたところで出す */
-.day-modal.is-opening .book-spread::before {
-  animation: revealLeftCover 1.35s linear both;
+/* 紙: ページと同じ、金のふちのクリーム色の紙 */
+.flip-paper .flip-face {
+  border-top: 8px solid #d4a359;
+  border-bottom: 8px solid #d4a359;
+  background:
+    linear-gradient(to right, rgba(90, 58, 42, .22) 0, rgba(90, 58, 42, .08) 16px, rgba(90, 58, 42, 0) 46px) var(--x) 0 / var(--W) 100% no-repeat,
+    #fffaf0;
 }
-.day-modal.is-opening .book-left-page {
-  animation: revealLeftPage 1.35s linear both;
+.flip-paper .flip-face.back {
+  background:
+    linear-gradient(to left, rgba(90, 58, 42, .22) 0, rgba(90, 58, 42, .08) 16px, rgba(90, 58, 42, 0) 46px) var(--x) 0 / var(--W) 100% no-repeat,
+    #f8efdb;
 }
-/* ボタンは本がひらききってから */
-.day-modal.is-opening .book-actions {
-  animation: fadeUpIn .35s ease-out 1.2s both;
+.flip-paper .flip-face.front.first { border-left: 8px solid #d4a359;  border-radius: 6px 0 0 6px; }
+.flip-paper .flip-face.front.last  { border-right: 8px solid #d4a359; border-radius: 0 14px 14px 0; }
+.flip-paper .flip-face.back.first  { border-right: 8px solid #d4a359; border-radius: 0 6px 6px 0; }
+.flip-paper .flip-face.back.last   { border-left: 8px solid #d4a359;  border-radius: 14px 0 0 14px; }
+
+/* 帯の先頭: 背表紙を軸に 0 → -180度 */
+@keyframes curlBase {
+  from { transform: perspective(2400px) rotateY(0); }
+  to   { transform: perspective(2400px) rotateY(-180deg); }
+}
+/* つなぎ目: めくり始めは紙の端が先に持ち上がってしなり、着地でまっすぐに戻る */
+@keyframes curlBend {
+  0%   { transform: rotateY(0); }
+  35%  { transform: rotateY(var(--bend)); }
+  75%  { transform: rotateY(calc(var(--bend) * .4)); }
+  100% { transform: rotateY(0); }
+}
+/* 真上(90度)を越えたら、重なり順を左側用に入れかえる */
+@keyframes zSwap {
+  0%, 49.9% { z-index: var(--zr); }
+  50%, 100% { z-index: var(--zl); }
+}
+/* 持ち上がっている間は、紙が少し陰になる */
+@keyframes curlShade {
+  0%   { filter: brightness(1); }
+  45%  { filter: brightness(.9) sepia(.18); }
+  100% { filter: brightness(1); }
 }
 
 @keyframes modalFadeIn {
   from { background-color: rgba(58, 27, 14, 0); }
   to   { background-color: rgba(58, 27, 14, .55); }
 }
-@keyframes bookPopIn {
-  from { opacity: 0; transform: translateY(40px) scale(.85); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes coverOpen {
-  from { transform: perspective(2200px) rotateY(0); }
-  to   { transform: perspective(2200px) rotateY(-180deg); }
-}
-/* 持ち上がるほど表紙が少し明るく(光が当たる) */
-@keyframes coverShade {
-  0%   { filter: brightness(1); }
-  50%  { filter: brightness(1.25); }
-  100% { filter: brightness(1.25); }
-}
-/* うら面は、ひらききる直前に溶けて左ページが見える */
-@keyframes coverBackFade {
-  0%, 75% { opacity: 1; }
-  100%    { opacity: 0; }
-}
-@keyframes revealLeftCover {
-  0%, 62%   { clip-path: inset(0 0 0 calc(var(--left) + var(--cover))); }
-  63%, 100% { clip-path: inset(0 0 0 0); }
-}
-@keyframes revealLeftPage {
-  0%, 62%   { visibility: hidden; }
-  63%, 100% { visibility: visible; }
-}
-@keyframes fadeUpIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: none; }
-}
-
-/* ---------------------------------------------------------
-   本を閉じるアニメーション(開くときの逆再生)
-   表紙が右へ戻って閉じ、閉じた本がすっと沈んで消える。
-   JS が .day-modal に .is-closing を付け、終わったら隠す
-   --------------------------------------------------------- */
-.day-modal.is-closing { animation: modalFadeOut .35s ease-in .8s both; }
-
-/* ボタンは最初に消す */
-.day-modal.is-closing .book-actions { animation: fadeDownOut .2s ease-in both; }
-
-/* 表紙のうらが左にふわっと出てきて、右へ倒れて閉じる */
-.day-modal.is-closing .book-cover {
-  animation: coverClose .8s cubic-bezier(.55, .05, .35, 1) both;
-}
-.day-modal.is-closing .cover-back  { animation: coverBackFadeIn .8s linear both; }
-.day-modal.is-closing .cover-front { animation: coverShadeClose .8s linear both; }
-
-/* 表紙が真上(90度)を越えたら、左側(革と左ページ)を隠す */
-.day-modal.is-closing .book-spread::before {
-  animation: hideLeftCover 1.15s linear both;
-}
-.day-modal.is-closing .book-left-page {
-  animation: hideLeftPage 1.15s linear both;
-}
-
-/* 閉じた本が沈んで消える */
-.day-modal.is-closing .book-spread {
-  animation: bookPopOut .35s cubic-bezier(.5, 0, .75, 0) .8s both;
-}
-
 @keyframes modalFadeOut {
   from { background-color: rgba(58, 27, 14, .55); }
   to   { background-color: rgba(58, 27, 14, 0); }
 }
-@keyframes fadeDownOut {
-  from { opacity: 1; transform: none; }
-  to   { opacity: 0; transform: translateY(10px); }
-}
-@keyframes coverClose {
-  from { transform: perspective(2200px) rotateY(-180deg); }
-  to   { transform: perspective(2200px) rotateY(0); }
-}
-@keyframes coverBackFadeIn {
-  0%        { opacity: 0; }
-  20%, 100% { opacity: 1; }
-}
-@keyframes coverShadeClose {
-  0%   { filter: brightness(1.25); }
-  50%  { filter: brightness(1.25); }
-  100% { filter: brightness(1); }
-}
-@keyframes hideLeftCover {
-  0%, 33%   { clip-path: inset(0 0 0 0); }
-  34%, 100% { clip-path: inset(0 0 0 calc(var(--left) + var(--cover))); }
-}
-@keyframes hideLeftPage {
-  0%, 33%   { visibility: visible; }
-  34%, 100% { visibility: hidden; }
+@keyframes bookPopIn {
+  from { opacity: 0; transform: translateY(40px) scale(.85); }
+  to   { opacity: 1; transform: none; }
 }
 @keyframes bookPopOut {
   from { opacity: 1; transform: none; }
   to   { opacity: 0; transform: translateY(40px) scale(.85); }
 }
+@keyframes layerFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes fadeUpIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes fadeDownOut {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(10px); }
+}
 
 @media (prefers-reduced-motion: reduce) {
+  .flip-layer { display: none; }
   .day-modal.is-opening,
   .day-modal.is-opening *,
-  .day-modal.is-opening .book-spread::before,
   .day-modal.is-closing,
   .day-modal.is-closing *,
-  .day-modal.is-closing .book-spread::before { animation: none !important; }
-  .day-modal.is-opening .book-cover,
-  .day-modal.is-closing .book-cover { display: none; }
+  .day-modal.book-out,
+  .day-modal.book-out * { animation: none !important; }
+}
+
+
+/* =========================================================
+   11. 本の厚み(開いているとき)
+       ページの下に重なる紙の束を厚くし、革のカバーにも板の厚みをつける
+   ========================================================= */
+.book-page {
+  box-shadow:
+    1px 1px 0 #fff8e8, 2px 2px 0 #e6d3a5,
+    3px 3px 0 #fff8e8, 4px 4px 0 #dcc28a,
+    5px 5px 0 #fff8e8, 6px 6px 0 #e6d3a5,
+    7px 7px 0 #fff8e8, 8px 8px 0 #dcc28a,
+    9px 9px 0 #fff8e8, 10px 10px 0 #d4a359,
+    0 0 0 3px rgba(255, 236, 190, .55),
+    14px 20px 34px rgba(58, 27, 14, .55);
+}
+.book-left-page {
+  box-shadow:
+    -1px 1px 0 #fff8e8, -2px 2px 0 #e6d3a5,
+    -3px 3px 0 #fff8e8, -4px 4px 0 #dcc28a,
+    -5px 5px 0 #fff8e8, -6px 6px 0 #e6d3a5,
+    -7px 7px 0 #fff8e8, -8px 8px 0 #dcc28a,
+    -9px 9px 0 #fff8e8, -10px 10px 0 #d4a359,
+    -6px 12px 20px rgba(58, 27, 14, .35);
+}
+.book-spread::before {
+  box-shadow:
+    inset 0 0 0 3px #b8893c,
+    inset 0 0 0 5px rgba(58, 27, 14, .7),
+    inset 0 0 0 7px rgba(232, 196, 122, .35),
+    0 3px 0 #4a2818, 0 6px 0 #3a1b0e,          /* 革の板の厚み */
+    4px 14px 26px rgba(58, 27, 14, .55);
 }
