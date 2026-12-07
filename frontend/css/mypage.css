@@ -209,7 +209,7 @@ main {
 
 /* =========================================================
    カードをクッキーにする
-   - 焼き色のついた生地(まん中が明るく、ふちがこんがり)
+   - 明るいきつね色の生地(全体を同じ色に)
    - ふちはギザギザ(丸い山が並ぶ、型抜きクッキーのふち)
    - ふちの少し内側に、フォークで開けたような小さな穴の列
    - 下に焼き菓子の厚みと影
@@ -237,14 +237,12 @@ main {
   inset: 0;
   z-index: -1;
   background:
-    /* つや */
-    radial-gradient(ellipse 60% 45% at 30% 20%, rgba(255, 250, 230, .45), transparent 70%),
     /* 生地のつぶつぶ */
     radial-gradient(rgba(140, 80, 30, .14) 1px, transparent 1.6px) 0 0 / 17px 13px,
     radial-gradient(rgba(140, 80, 30, .1) 1.2px, transparent 1.8px) 7px 9px / 23px 19px,
     radial-gradient(rgba(255, 245, 220, .5) 1px, transparent 1.6px) 11px 3px / 29px 23px,
-    /* 焼き色: まん中は明るく、ふちはこんがり */
-    radial-gradient(farthest-side at 50% 45%, #f8e1b2 0%, #f2cd8f 72%, #e2ac68 92%, #cf9150 100%);
+    /* 生地の色(全体を明るいきつね色でそろえる) */
+    #f8e1b2;
   /* 型抜きのギザギザ: まん中の四角 + 四辺に並べた丸 */
   -webkit-mask:
     linear-gradient(#000 0 0) center / calc(100% - var(--scallop) * 2) calc(100% - var(--scallop) * 2) no-repeat,
