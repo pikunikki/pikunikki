@@ -715,13 +715,12 @@
   // キーボードの ← → でもめくれる
   document.addEventListener('keydown', e => {
     if ($('day-modal').hidden || !$('friend-picker').hidden) return;
+    if ($('day-modal').classList.contains('is-closing')) return;
     if (e.key === 'ArrowLeft') flipDay(-1);
     if (e.key === 'ArrowRight') flipDay(1);
   });
 
-  $('close-day-modal').addEventListener('click', () => {
-    $('day-modal').hidden = true;
-  });
+  $('close-day-modal').addEventListener('click', closeBook);
 
   $('close-friend-picker').addEventListener('click', () => {
     $('friend-picker').hidden = true;
@@ -730,9 +729,7 @@
   });
 
   $('day-modal').addEventListener('click', e => {
-    if (e.target === $('day-modal')) {
-      $('day-modal').hidden = true;
-    }
+    if (e.target === $('day-modal')) closeBook();
   });
 
   function changeMonth(diff) {
@@ -747,8 +744,130 @@
   $('next-month').addEventListener('click', () => changeMonth(1));
   $('calendar').addEventListener('click', e => {
     const el = e.target.closest('.calendar-day[data-day]');
-    if (el) showDay(Number(el.dataset.day));
+    if (!el) return;
+    const wasClosed = $('day-modal').hidden;
+    showDay(Number(el.dataset.day));
+    if (wasClosed) openBookAnimation();
   });
+
+  // ---- 本を開く・閉じるアニメーション ----
+  // 表紙(無地の革)と紙を、縦に細く分けた帯をつなげて作る。
+  // 帯ごとに少しずつ角度をずらして回すので、板ではなく紙のようにしなってめくれる
+  const STRIPS = 10;        // 1枚を何本の帯に分けるか(多いほどなめらか)
+  const SHEETS = 3;         // 表紙のあとにめくれる紙の枚数
+  let bookTimers = [];
+
+  function clearBookAnimation() {
+    bookTimers.forEach(clearTimeout);
+    bookTimers = [];
+    const modal = $('day-modal');
+    modal.classList.remove('is-opening', 'is-closing', 'book-out', 'left-hidden');
+    modal.querySelectorAll('.flip-layer').forEach(el => el.remove());
+  }
+  const later = (ms, fn) => bookTimers.push(setTimeout(fn, ms));
+
+  // めくれる1枚(kind: 'leather' = 表紙, 'paper' = 紙)
+  //   order: 重なり順(0 = 表紙、1.. = 紙)。右にあるときは小さいほど上、左に移ったら大きいほど上
+  function makeFlipper(kind, width, height, order, timing) {
+    const sw = width / STRIPS;
+    let root = null, parent = null;
+    for (let i = 0; i < STRIPS; i++) {
+      const strip = document.createElement('div');
+      strip.className = 'flip-strip';
+      strip.style.width = sw + 'px';
+      ['front', 'back'].forEach(side => {
+        const face = document.createElement('div');
+        face.className = `flip-face ${side}`;
+        if (i === 0) face.classList.add('first');
+        if (i === STRIPS - 1) face.classList.add('last');
+        // 1枚の絵が帯をまたいでつながるよう、帯の位置だけ背景をずらす(裏は左右が逆)
+        const x = side === 'front' ? i * sw : (STRIPS - 1 - i) * sw;
+        face.style.setProperty('--x', -x + 'px');
+        strip.appendChild(face);
+      });
+      if (parent) parent.appendChild(strip); else root = strip;
+      parent = strip;
+    }
+    root.classList.add('flip-root', 'flip-' + kind);
+    root.style.height = height + 'px';
+    root.style.setProperty('--W', width + 'px');
+    root.style.setProperty('--zr', 10 - order);
+    root.style.setProperty('--zl', 10 + order);
+    root.style.setProperty('--dur', timing.dur + 'ms');
+    root.style.setProperty('--delay', timing.delay + 'ms');
+    root.style.setProperty('--dir', timing.reverse ? 'reverse' : 'normal');
+    return root;
+  }
+
+  // 表紙と紙をまとめて作る。sheetTiming(i) で紙ごとのタイミングを決める
+  function buildFlipLayer(coverTiming, sheetTiming) {
+    const page = document.querySelector('.book-page');
+    const coverPx = parseFloat(getComputedStyle($('day-modal')).getPropertyValue('--cover')) || 16;
+    const layer = document.createElement('div');
+    layer.className = 'flip-layer';
+    layer.setAttribute('aria-hidden', 'true');
+
+    const edge = document.createElement('div');   // 閉じた本の厚み(紙の束+裏表紙)
+    edge.className = 'closed-edge';
+    layer.appendChild(edge);
+
+    for (let i = 0; i < SHEETS; i++) {
+      const sheet = makeFlipper('paper', page.offsetWidth, page.offsetHeight, i + 1, sheetTiming(i));
+      sheet.style.top = coverPx + 'px';
+      layer.appendChild(sheet);
+    }
+    layer.appendChild(makeFlipper('leather', page.offsetWidth + coverPx, page.offsetHeight + coverPx * 2, 0, coverTiming));
+    document.querySelector('.book-spread').appendChild(layer);
+    return { layer, edge };
+  }
+
+  // 開く: 閉じた本が出てくる → 表紙がしなりながら左へ → 紙が3枚パラパラめくれる
+  function openBookAnimation() {
+    clearBookAnimation();
+    if (reduceMotion) return;
+    const modal = $('day-modal');
+    void modal.offsetWidth;            // アニメーションを最初からやり直す
+    modal.classList.add('is-opening', 'left-hidden');
+
+    const cover = { delay: 300, dur: 800 };
+    const sheet = i => ({ delay: 620 + i * 140, dur: 750 });
+    const { layer, edge } = buildFlipLayer(cover, sheet);
+    const end = sheet(SHEETS - 1).delay + sheet(SHEETS - 1).dur;
+
+    // 表紙が真上(90度)を越えたら、左側を出して、閉じた本の厚みを消す
+    later(cover.delay + cover.dur / 2, () => {
+      modal.classList.remove('left-hidden');
+      edge.style.opacity = 0;
+    });
+    later(end, () => layer.classList.add('fading'));   // 左に重なった紙が溶けて、左ページが見える
+    later(end + 220, clearBookAnimation);
+  }
+
+  // 閉じる: 紙が右へ戻る → 表紙がかぶさって閉じる → 本が沈んで消える
+  function closeBook() {
+    const modal = $('day-modal');
+    if (modal.hidden || modal.classList.contains('is-closing')) return;
+    clearBookAnimation();
+    if (reduceMotion) { modal.hidden = true; return; }
+    void modal.offsetWidth;
+    modal.classList.add('is-closing');
+
+    const sheet = i => ({ delay: (SHEETS - 1 - i) * 120, dur: 600, reverse: true });  // 上の紙から順に戻る
+    const cover = { delay: 450, dur: 700, reverse: true };
+    const { layer, edge } = buildFlipLayer(cover, sheet);
+    layer.classList.add('fade-in');
+    edge.style.opacity = 0;
+
+    later(cover.delay + cover.dur / 2, () => {
+      modal.classList.add('left-hidden');
+      edge.style.opacity = 1;
+    });
+    later(cover.delay + cover.dur, () => modal.classList.add('book-out'));
+    later(cover.delay + cover.dur + 350, () => {
+      clearBookAnimation();
+      modal.hidden = true;
+    });
+  }
   renderCalendar();
 
   // ⏱ 投稿ボタンのタイマー(今日の投稿まで、あと何時間か)
