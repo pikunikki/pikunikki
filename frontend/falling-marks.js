@@ -3,7 +3,7 @@
 //
 // HTML には ♥(ぬりつぶし)と ♡(ふちだけ)が書いてあるので、
 // それぞれ、選んだマークのぬりつぶし / ふちだけの形に置きかえる。
-// (︎ は、スマホで絵文字にならず文字のまま色がつくようにするための印)
+// (雪のマークの後ろには、スマホで絵文字にならず文字のまま色がつくようにする、見えない印 U+FE0E が付いている)
 const FALLING_MARKS = [
   { id: 'heart',   name: 'ハート',   filled: '♥',         outline: '♡' },
   { id: 'star',    name: '星',       filled: '★',         outline: '☆' },
@@ -11,6 +11,7 @@ const FALLING_MARKS = [
   { id: 'flower',  name: 'お花',     filled: '✿',         outline: '❀' },
   { id: 'sparkle', name: 'キラキラ', filled: '✦',         outline: '✧' },
   { id: 'snow',    name: '雪',       filled: '❄︎',   outline: '❅︎' },
+  { id: 'none',    name: 'なし',     none: true },             // 何も降らせない
 ];
 
 function getFallingMark() {
@@ -21,6 +22,9 @@ function getFallingMark() {
 function setFallingMark(id) {
   const mark = FALLING_MARKS.find((m) => m.id === id) || FALLING_MARKS[0];
   try { localStorage.setItem('falling.mark', mark.id); } catch { /* 保存できなくても今のページには反映する */ }
+  // 「なし」のときは、降ってくるマークをまるごと隠す
+  document.querySelectorAll('.heart-container').forEach((box) => { box.hidden = Boolean(mark.none); });
+  if (mark.none) return mark;
   document.querySelectorAll('.heart-container .heart').forEach((el) => {
     // もとの形(ぬりつぶし or ふちだけ)を最初に覚えておく
     if (!el.dataset.shape) el.dataset.shape = el.textContent.trim() === '♥' ? 'filled' : 'outline';

@@ -291,18 +291,20 @@ body.post-body {
    もう一度だけ軽く着いてから、下へゆっくり沈んで消える。
    床 = 画面のいちばん下(マークの高さ 1em ぶん上が着地点) */
 @keyframes fallHeart {
+    /* 上から下まで、途中で止まらず、だんだん速くなりながら落ちる。
+       真ん中(35%)の前後で速さがそろうように、2つの区間のカーブを合わせてある */
     0% {
         transform: translate(0, -10vh) rotate(-15deg);
         opacity: 0;
-        animation-timing-function: ease-in-out;
+        animation-timing-function: cubic-bezier(.3, .13, .7, .64);
     }
     8% {
         opacity: 0.85;
     }
-    /* ゆらゆら */
+    /* ゆらゆら(ここでは止まらずに通りすぎる) */
     35% {
         transform: translate(20px, calc(40vh - 0.4em)) rotate(12deg);
-        animation-timing-function: ease-in;      /* 床へ向かってだんだん速く */
+        animation-timing-function: cubic-bezier(.3, .28, .7, .67);
     }
     /* コツン(床に当たって、横につぶれる) */
     68% {
