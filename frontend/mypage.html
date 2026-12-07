@@ -199,14 +199,16 @@ function renderMarks() {
   const current = getFallingMark();
   $('mark-row').innerHTML = FALLING_MARKS.map((m) =>
     `<button type="button" class="mark-opt" role="radio" aria-checked="${m.id === current}" data-mark="${m.id}">`
-    + `<span class="mark-glyphs" aria-hidden="true"><b>${m.filled}</b><i>${m.outline}</i></span>`
+    + (m.none
+      ? '<span class="mark-glyphs mark-none" aria-hidden="true">✕</span>'
+      : `<span class="mark-glyphs" aria-hidden="true"><b>${m.filled}</b><i>${m.outline}</i></span>`)
     + `<span class="mark-name">${m.name}</span></button>`).join('');
 }
 $('mark-row').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-mark]');
   if (!btn) return;
   const mark = setFallingMark(btn.dataset.mark);   // このページで降っているマークもすぐ変わる
-  $('mark-msg').textContent = `${mark.name}に変更しました`;
+  $('mark-msg').textContent = mark.none ? 'マークが降ってこないようにしました' : `${mark.name}に変更しました`;
   renderMarks();
 });
 renderMarks();
