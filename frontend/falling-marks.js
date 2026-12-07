@@ -1,0 +1,36 @@
+// 画面に降ってくるマーク(.heart-container の .heart)を、選んだマークに入れかえる。
+// 選んだマークは、この端末のブラウザ(localStorage の 'falling.mark')に保存する。マイページで選べる。
+//
+// HTML には ♥(ぬりつぶし)と ♡(ふちだけ)が書いてあるので、
+// それぞれ、選んだマークのぬりつぶし / ふちだけの形に置きかえる。
+// (︎ は、スマホで絵文字にならず文字のまま色がつくようにするための印)
+const FALLING_MARKS = [
+  { id: 'heart',   name: 'ハート',   filled: '♥',         outline: '♡' },
+  { id: 'star',    name: '星',       filled: '★',         outline: '☆' },
+  { id: 'note',    name: '音符',     filled: '♪',         outline: '♫' },
+  { id: 'flower',  name: 'お花',     filled: '✿',         outline: '❀' },
+  { id: 'sparkle', name: 'キラキラ', filled: '✦',         outline: '✧' },
+  { id: 'snow',    name: '雪',       filled: '❄︎',   outline: '❅︎' },
+];
+
+function getFallingMark() {
+  try { return localStorage.getItem('falling.mark') || 'heart'; } catch { return 'heart'; }
+}
+
+// 降ってくるマークを入れかえる(保存もする)
+function setFallingMark(id) {
+  const mark = FALLING_MARKS.find((m) => m.id === id) || FALLING_MARKS[0];
+  try { localStorage.setItem('falling.mark', mark.id); } catch { /* 保存できなくても今のページには反映する */ }
+  document.querySelectorAll('.heart-container .heart').forEach((el) => {
+    // もとの形(ぬりつぶし or ふちだけ)を最初に覚えておく
+    if (!el.dataset.shape) el.dataset.shape = el.textContent.trim() === '♥' ? 'filled' : 'outline';
+    el.textContent = mark[el.dataset.shape];
+  });
+  return mark;
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setFallingMark(getFallingMark()));
+} else {
+  setFallingMark(getFallingMark());
+}

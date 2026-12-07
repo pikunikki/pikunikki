@@ -53,6 +53,14 @@
       </div>
     </section>
 
+    <!-- 降ってくるマーク(ホームなどで画面に降ってくるマークを選ぶ) -->
+    <section class="card mark-card">
+      <h2 class="card-title">降ってくるマーク</h2>
+      <p class="mark-note">ホームなどで降ってくるマークを選べます</p>
+      <div class="mark-row" id="mark-row" role="radiogroup" aria-label="降ってくるマーク"></div>
+      <p class="msg" id="mark-msg" role="status"></p>
+    </section>
+
     <!-- プロフィール編集(ニックネーム・パスワード・退会) -->
     <section class="card edit-card">
       <div class="friends-head">
@@ -150,6 +158,7 @@
   </main>
 
 <script src="app.js"></script>
+<script src="falling-marks.js"></script>
 <script>
 requireLogin();
 const $ = (id) => document.getElementById(id);
@@ -184,6 +193,23 @@ CHARACTERS.forEach((c) => {
   };
   $('char-row').appendChild(b);
 });
+
+// ---- 降ってくるマーク ----
+function renderMarks() {
+  const current = getFallingMark();
+  $('mark-row').innerHTML = FALLING_MARKS.map((m) =>
+    `<button type="button" class="mark-opt" role="radio" aria-checked="${m.id === current}" data-mark="${m.id}">`
+    + `<span class="mark-glyphs" aria-hidden="true"><b>${m.filled}</b><i>${m.outline}</i></span>`
+    + `<span class="mark-name">${m.name}</span></button>`).join('');
+}
+$('mark-row').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-mark]');
+  if (!btn) return;
+  const mark = setFallingMark(btn.dataset.mark);   // このページで降っているマークもすぐ変わる
+  $('mark-msg').textContent = `${mark.name}に変更しました`;
+  renderMarks();
+});
+renderMarks();
 
 // ---- プロフィール編集 ----
 $('edit-toggle').onclick = () => {

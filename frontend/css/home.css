@@ -1419,9 +1419,9 @@ main {
 
 /* 閉じる: ボタンが先に消え、最後に本が沈んで消える */
 .day-modal.is-closing .book-actions { animation: fadeDownOut .2s ease-in both; }
-.day-modal.book-out { animation: modalFadeOut .35s ease-in both; }
+.day-modal.book-out { animation: modalFadeOut .25s ease-in both; }
 .day-modal.book-out .book-spread {
-  animation: bookPopOut .35s cubic-bezier(.5, 0, .75, 0) both;
+  animation: bookPopOut .25s cubic-bezier(.5, 0, .75, 0) both;
 }
 
 /* 本が閉じている間は、左側(革と左ページ)を隠す */
