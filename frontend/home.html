@@ -138,6 +138,16 @@
 <div id="day-modal" class="day-modal" hidden>
   <div class="book-spread">
 
+    <!-- 表紙(本を開くときだけ出て、左へひらく) -->
+    <div class="book-cover" aria-hidden="true">
+      <div class="cover-front">
+        <span class="cover-title">ピク日記</span>
+        <span class="cover-sub">little things make life sweet</span>
+        <span class="cover-heart">♥</span>
+      </div>
+      <div class="cover-back"></div>
+    </div>
+
     <!-- 左側に少しだけ見える前のページ -->
     <button id="previous-page-area" class="book-left-page" type="button"
             aria-label="前の日へ" title="前の日へ">
@@ -747,7 +757,22 @@
   $('next-month').addEventListener('click', () => changeMonth(1));
   $('calendar').addEventListener('click', e => {
     const el = e.target.closest('.calendar-day[data-day]');
-    if (el) showDay(Number(el.dataset.day));
+    if (!el) return;
+    const wasClosed = $('day-modal').hidden;
+    showDay(Number(el.dataset.day));
+    if (wasClosed) openBookAnimation();
+  });
+
+  // 本を開くアニメーション: 表紙が左へひらいて、日記のページが現れる
+  function openBookAnimation() {
+    if (reduceMotion) return;
+    const modal = $('day-modal');
+    modal.classList.remove('is-opening');
+    void modal.offsetWidth;            // アニメーションを最初からやり直す
+    modal.classList.add('is-opening');
+  }
+  document.querySelector('.book-cover').addEventListener('animationend', e => {
+    if (e.animationName === 'coverOpen') $('day-modal').classList.remove('is-opening');
   });
   renderCalendar();
 

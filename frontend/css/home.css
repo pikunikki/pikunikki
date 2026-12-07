@@ -1402,3 +1402,155 @@ main {
   /* スマホはスワイプでめくるので、右下のめくれた角(次の日へ)は出さない */
   .book-page .page-curl { display: none; }
 }
+
+
+/* =========================================================
+   10. 本を開くアニメーション
+       カレンダーの日付を押すと、閉じた本(表紙)が現れて、
+       表紙が背表紙を軸に左へひらき、日記のページが見える。
+       JS が .day-modal に .is-opening を付けている間だけ動く
+   ========================================================= */
+.book-cover { display: none; }
+
+.day-modal.is-opening { animation: modalFadeIn .35s ease-out both; }
+
+/* 閉じた本がふわっと手前に出てくる */
+.day-modal.is-opening .book-spread {
+  animation: bookPopIn .4s cubic-bezier(.2, .9, .3, 1.15) both;
+}
+
+/* 表紙: 右ページ+カバーの厚みをおおう。左端(背表紙)を軸にまわる */
+.day-modal.is-opening .book-cover {
+  display: block;
+  position: absolute;
+  top: calc(var(--cover) * -1);
+  right: calc(var(--cover) * -1);
+  bottom: calc(var(--cover) * -1);
+  left: 0;
+  z-index: 20;
+  pointer-events: none;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  animation: coverOpen 1s cubic-bezier(.55, .05, .35, 1) .35s both;
+}
+.book-cover > div {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* 表紙のおもて: 革 + 金の縁取り + タイトル */
+.cover-front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border-radius: 4px 18px 18px 4px;
+  background:
+    linear-gradient(to right,
+      rgba(0, 0, 0, .45) 0, rgba(255, 255, 255, .12) 14px,
+      rgba(255, 255, 255, 0) 44px, rgba(0, 0, 0, .15) 100%),
+    radial-gradient(rgba(0, 0, 0, .2) 1px, transparent 1.5px) 0 0 / 5px 5px,
+    #5a3220;
+  box-shadow:
+    inset 0 0 0 3px #b8893c,
+    inset 0 0 0 5px rgba(58, 27, 14, .7),
+    inset 0 0 0 7px rgba(232, 196, 122, .35),
+    inset 0 0 0 22px transparent,
+    inset 0 0 0 24px rgba(232, 196, 122, .55),
+    6px 12px 28px rgba(58, 27, 14, .6);
+  color: #e8c47a;
+  font-family: var(--site-font);
+  text-align: center;
+  animation: coverShade 1s linear .35s both;
+}
+.cover-title {
+  font-size: clamp(28px, 9vw, 44px);
+  letter-spacing: .12em;
+  text-shadow: 0 1px 0 rgba(255, 236, 190, .35), 0 -1px 0 rgba(0, 0, 0, .5);
+}
+.cover-sub {
+  font-size: 12px;
+  letter-spacing: .18em;
+  opacity: .8;
+}
+.cover-heart {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--deco-1) 70%, #fff), var(--deco-1) 55%, color-mix(in srgb, var(--deco-1) 70%, #000));
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .35), inset 0 0 0 5px color-mix(in srgb, var(--deco-1) 80%, #000);
+  color: color-mix(in srgb, var(--deco-1) 55%, #fff);
+  font-size: 22px;
+  line-height: 52px;
+}
+
+/* 表紙のうら(ひらいたあと左に来る面) */
+.cover-back {
+  transform: rotateY(180deg);
+  border-radius: 18px 4px 4px 18px;
+  background:
+    linear-gradient(to left, rgba(0, 0, 0, .35) 0, rgba(0, 0, 0, 0) 40px),
+    radial-gradient(rgba(0, 0, 0, .2) 1px, transparent 1.5px) 0 0 / 5px 5px,
+    #5a3220;
+  box-shadow: inset 0 0 0 3px #b8893c;
+  animation: coverBackFade 1s linear .35s both;
+}
+
+/* 閉じている間は、左側(革と左ページ)を隠しておく。
+   表紙が真上(90度)を越えたところで出す */
+.day-modal.is-opening .book-spread::before {
+  animation: revealLeftCover 1.35s linear both;
+}
+.day-modal.is-opening .book-left-page {
+  animation: revealLeftPage 1.35s linear both;
+}
+/* ボタンは本がひらききってから */
+.day-modal.is-opening .book-actions {
+  animation: fadeUpIn .35s ease-out 1.2s both;
+}
+
+@keyframes modalFadeIn {
+  from { background-color: rgba(58, 27, 14, 0); }
+  to   { background-color: rgba(58, 27, 14, .55); }
+}
+@keyframes bookPopIn {
+  from { opacity: 0; transform: translateY(40px) scale(.85); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes coverOpen {
+  from { transform: perspective(2200px) rotateY(0); }
+  to   { transform: perspective(2200px) rotateY(-180deg); }
+}
+/* 持ち上がるほど表紙が少し明るく(光が当たる) */
+@keyframes coverShade {
+  0%   { filter: brightness(1); }
+  50%  { filter: brightness(1.25); }
+  100% { filter: brightness(1.25); }
+}
+/* うら面は、ひらききる直前に溶けて左ページが見える */
+@keyframes coverBackFade {
+  0%, 75% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+@keyframes revealLeftCover {
+  0%, 62%   { clip-path: inset(0 0 0 calc(var(--left) + var(--cover))); }
+  63%, 100% { clip-path: inset(0 0 0 0); }
+}
+@keyframes revealLeftPage {
+  0%, 62%   { visibility: hidden; }
+  63%, 100% { visibility: visible; }
+}
+@keyframes fadeUpIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-modal.is-opening,
+  .day-modal.is-opening *,
+  .day-modal.is-opening .book-spread::before { animation: none !important; }
+  .day-modal.is-opening .book-cover { display: none; }
+}
