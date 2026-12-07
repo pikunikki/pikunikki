@@ -620,7 +620,7 @@
   // ページをめくる: 背表紙は動かさず、紙(ページの複製)だけをめくる
   let flipping = false;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const FLIP_MS = 800;
+  const FLIP_MS = 700;
 
   // いまのページを見たまま複製する(めくる紙の表になる)
   function snapshotPage() {
@@ -665,26 +665,34 @@
     const oldFace = snapshotPage();   // めくる前のページ
     moveDay(offset);                  // 下のページは先に新しい日へ切り替える
 
-    const sheets = [];
+    // めくれる紙: 本を開くときと同じく、細い帯に分けてしならせる
+    const page = document.querySelector('.book-page');
+    const wrap = document.createElement('div');
+    wrap.className = 'page-flip';
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.style.left = page.offsetLeft + 'px';
+    wrap.style.top = page.offsetTop + 'px';
+
+    const sheets = [wrap];
     if (offset > 0) {
-      // 次の日: 今のページがめくれて、下から次のページが現れる
-      const turning = makeSheet(oldFace, true);
-      turning.classList.add('sheet-next');
-      sheets.push(turning);
+      // 次の日: 今のページが左へめくれ、下から次のページが現れる(裏は真上を越えると溶けて消える)
+      wrap.appendChild(makeFlipper('page', page.offsetWidth, page.offsetHeight, 0,
+        { delay: 0, dur: FLIP_MS }, oldFace));
+      setTimeout(() => wrap.classList.add('fading'), FLIP_MS);
     } else {
-      // 前の日: 今のページの上に、前のページがめくれて戻ってくる
+      // 前の日: 今のページを下に残し、前のページが左からめくれて戻ってくる
       const under = makeSheet(oldFace, false);
       under.classList.add('sheet-under');
-      const turning = makeSheet(snapshotPage(), true);
-      turning.classList.add('sheet-prev');
-      sheets.push(under, turning);
+      sheets.unshift(under);
+      wrap.appendChild(makeFlipper('page', page.offsetWidth, page.offsetHeight, 0,
+        { delay: 0, dur: FLIP_MS, reverse: true }, snapshotPage()));
     }
     sheets.forEach(s => column.appendChild(s));
 
     setTimeout(() => {
       sheets.forEach(s => s.remove());
       flipping = false;
-    }, FLIP_MS + 40);
+    }, FLIP_MS + 180);
   }
 
   $('previous-page-area').addEventListener('click', () => flipDay(-1));
@@ -766,9 +774,10 @@
   }
   const later = (ms, fn) => bookTimers.push(setTimeout(fn, ms));
 
-  // めくれる1枚(kind: 'leather' = 表紙, 'paper' = 紙)
+  // めくれる1枚(kind: 'leather' = 表紙, 'paper' = 白い紙, 'page' = 日記のページ)
   //   order: 重なり順(0 = 表紙、1.. = 紙)。右にあるときは小さいほど上、左に移ったら大きいほど上
-  function makeFlipper(kind, width, height, order, timing) {
+  //   content: 'page' のとき、表に見せるページの複製。帯ごとに、その帯の位置だけ見せる
+  function makeFlipper(kind, width, height, order, timing, content) {
     const sw = width / STRIPS;
     let root = null, parent = null;
     for (let i = 0; i < STRIPS; i++) {
@@ -783,12 +792,19 @@
         // 1枚の絵が帯をまたいでつながるよう、帯の位置だけ背景をずらす(裏は左右が逆)
         const x = side === 'front' ? i * sw : (STRIPS - 1 - i) * sw;
         face.style.setProperty('--x', -x + 'px');
+        if (content && side === 'front') {
+          const inner = document.createElement('div');
+          inner.className = 'flip-content';
+          inner.appendChild(content.cloneNode(true));
+          face.appendChild(inner);
+        }
         strip.appendChild(face);
       });
       if (parent) parent.appendChild(strip); else root = strip;
       parent = strip;
     }
     root.classList.add('flip-root', 'flip-' + kind);
+    if (kind === 'page') root.classList.add('flip-paper');   // 裏は白い紙と同じ
     root.style.height = height + 'px';
     root.style.setProperty('--W', width + 'px');
     root.style.setProperty('--zr', 10 - order);
@@ -821,7 +837,8 @@
     return { layer, edge };
   }
 
-  // 開く: 閉じた本が出てくる → 表紙がしなりながら左へ → 紙が3枚パラパラめくれる
+  // 開く: 閉じた本が出てくる → 表紙がすぐに左へひらく(裏返ったら消える) → 紙が3枚パラパラめくれる
+  // 表紙が見えている時間をできるだけ短くして、待たされる感じをなくす
   function openBookAnimation() {
     clearBookAnimation();
     if (reduceMotion) return;
@@ -829,8 +846,8 @@
     void modal.offsetWidth;            // アニメーションを最初からやり直す
     modal.classList.add('is-opening', 'left-hidden');
 
-    const cover = { delay: 300, dur: 800 };
-    const sheet = i => ({ delay: 620 + i * 140, dur: 750 });
+    const cover = { delay: 60, dur: 480 };
+    const sheet = i => ({ delay: 200 + i * 90, dur: 560 });
     const { layer, edge } = buildFlipLayer(cover, sheet);
     const end = sheet(SHEETS - 1).delay + sheet(SHEETS - 1).dur;
 
@@ -840,7 +857,7 @@
       edge.style.opacity = 0;
     });
     later(end, () => layer.classList.add('fading'));   // 左に重なった紙が溶けて、左ページが見える
-    later(end + 220, clearBookAnimation);
+    later(end + 160, clearBookAnimation);
   }
 
   // 閉じる: 紙が右へ戻る → 表紙がかぶさって閉じる → 本が沈んで消える
