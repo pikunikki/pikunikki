@@ -869,8 +869,8 @@
     void modal.offsetWidth;
     modal.classList.add('is-closing');
 
-    const sheet = i => ({ delay: (SHEETS - 1 - i) * 120, dur: 600, reverse: true });  // 上の紙から順に戻る
-    const cover = { delay: 450, dur: 700, reverse: true };
+    const sheet = i => ({ delay: (SHEETS - 1 - i) * 80, dur: 420, reverse: true });   // 上の紙から順に戻る
+    const cover = { delay: 230, dur: 420, reverse: true };
     const { layer, edge } = buildFlipLayer(cover, sheet);
     layer.classList.add('fade-in');
     edge.style.opacity = 0;
@@ -880,7 +880,7 @@
       edge.style.opacity = 1;
     });
     later(cover.delay + cover.dur, () => modal.classList.add('book-out'));
-    later(cover.delay + cover.dur + 350, () => {
+    later(cover.delay + cover.dur + 250, () => {
       clearBookAnimation();
       modal.hidden = true;
     });
