@@ -243,6 +243,11 @@ main {
     radial-gradient(rgba(140, 80, 30, .14) 1px, transparent 1.6px) 0 0 / 17px 13px,
     radial-gradient(rgba(140, 80, 30, .1) 1.2px, transparent 1.8px) 7px 9px / 23px 19px,
     radial-gradient(rgba(255, 245, 220, .5) 1px, transparent 1.6px) 11px 3px / 29px 23px,
+    /* 四隅の焼きめ: 角から 5% くらい(カードの対角線の長さに対して)を、さらにこんがり */
+    radial-gradient(circle farthest-corner at 0 0,       rgba(186, 112, 48, .55) 0, rgba(206, 140, 70, .25) 3%, transparent 5.5%),
+    radial-gradient(circle farthest-corner at 100% 0,    rgba(186, 112, 48, .55) 0, rgba(206, 140, 70, .25) 3%, transparent 5.5%),
+    radial-gradient(circle farthest-corner at 0 100%,    rgba(186, 112, 48, .55) 0, rgba(206, 140, 70, .25) 3%, transparent 5.5%),
+    radial-gradient(circle farthest-corner at 100% 100%, rgba(186, 112, 48, .55) 0, rgba(206, 140, 70, .25) 3%, transparent 5.5%),
     /* 焼きめ: ふちの細いところだけ、こんがり色をつける(真ん中は明るいまま) */
     linear-gradient(to right,  rgba(196, 124, 58, .75) 0, rgba(214, 150, 80, .35) 14px, transparent 30px),
     linear-gradient(to left,   rgba(196, 124, 58, .75) 0, rgba(214, 150, 80, .35) 14px, transparent 30px),
