@@ -174,6 +174,39 @@ main {
 .sent-friends .status-badge { flex: none; }
 
 
+/* ---- 降ってくるマーク ---- */
+.mark-card .card-title { margin-bottom: 4px; }
+.mark-note { margin: 0 0 14px; font-size: .85rem; color: var(--text-sub); }
+.mark-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.mark-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px 8px;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: rgba(255, 250, 240, .85);
+  color: var(--chocolate-deep);
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(150, 90, 40, .35), 0 4px 6px rgba(0, 0, 0, .12);
+  transition: transform .15s;
+}
+.mark-opt:hover { transform: translateY(-2px) scale(1.04); }
+.mark-opt[aria-checked="true"] {
+  border-color: var(--accent-pink);
+  background: #fff;
+  transform: translateY(-2px);
+}
+.mark-opt:focus-visible { outline: 3px solid var(--chocolate-deep); outline-offset: 3px; }
+/* 実際に降ってくる色(赤・青)で見本を出す */
+.mark-glyphs { display: flex; gap: 4px; font-size: 28px; line-height: 1; }
+.mark-glyphs b { color: #ff4d6d; font-weight: normal; }
+.mark-glyphs i { color: #8093f1; font-style: normal; }
+.mark-name { font-size: .8rem; }
+
+
 /* =========================================================
    カードをクッキーにする
    - 焼き色のついた生地(まん中が明るく、ふちがこんがり)

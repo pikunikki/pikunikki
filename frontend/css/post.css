@@ -286,28 +286,47 @@ body.post-body {
 .h-9  { left: 20%; font-size: 44px; --duration: 12s; --delay: -7s; }
 .h-10 { left: 62%; font-size: 76px; --duration: 6.5s; --delay: -2s; }
 
-/* 落下アニメーション */
+/* 落下アニメーション
+   上からゆらゆら落ちてきて、画面の下に当たると「コツン」と少しつぶれて小さく跳ね返り、
+   もう一度だけ軽く着いてから、下へゆっくり沈んで消える。
+   床 = 画面のいちばん下(マークの高さ 1em ぶん上が着地点) */
 @keyframes fallHeart {
     0% {
         transform: translate(0, -10vh) rotate(-15deg);
         opacity: 0;
+        animation-timing-function: ease-in-out;
     }
-
-    10% {
+    8% {
         opacity: 0.85;
     }
-
-    50% {
-        transform: translate(20px, 50vh) rotate(15deg);
-        opacity: 0.85;
+    /* ゆらゆら */
+    35% {
+        transform: translate(20px, calc(40vh - 0.4em)) rotate(12deg);
+        animation-timing-function: ease-in;      /* 床へ向かってだんだん速く */
     }
-
-    90% {
-        opacity: 0.85;
+    /* コツン(床に当たって、横につぶれる) */
+    68% {
+        transform: translate(10px, calc(100vh - 1em)) rotate(-4deg) scale(1.12, 0.84);
+        animation-timing-function: ease-out;     /* 跳ね上がって、上で止まる */
     }
-
+    /* 小さく跳ね返る */
+    74% {
+        transform: translate(16px, calc(100vh - 1em - 48px)) rotate(8deg) scale(0.96, 1.05);
+        animation-timing-function: ease-in;
+    }
+    /* もう一度、軽く着く */
+    80% {
+        transform: translate(20px, calc(100vh - 1em)) rotate(2deg) scale(1.05, 0.93);
+        animation-timing-function: ease-out;
+    }
+    83% {
+        transform: translate(21px, calc(100vh - 1em - 8px)) rotate(0deg) scale(1);
+        opacity: 0.85;
+        animation-timing-function: ease-in;
+    }
+    /* 床の下へ、ゆっくり沈んで消える */
     100% {
-        transform: translate(-20px, 110vh) rotate(-15deg);
+        transform: translate(22px, calc(100vh + 0.6em)) rotate(-6deg) scale(1);
         opacity: 0;
     }
 }
