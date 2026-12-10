@@ -205,6 +205,18 @@ main {
 .mark-glyphs b { color: #ff4d6d; font-weight: normal; }
 .mark-glyphs i { color: #8093f1; font-style: normal; }
 .mark-name { font-size: .8rem; }
+/* 「ミックス」の見本: 6つのマークを小さく 3つずつ2段に、降ってくる色で */
+.mark-glyphs.mark-mix {
+  display: grid;
+  grid-template-columns: repeat(3, 1em);
+  gap: 0 3px;
+  justify-content: center;
+  font-size: 15px;
+}
+.mark-mix span:nth-child(4n+1) { color: #ff4d6d; }
+.mark-mix span:nth-child(4n+2) { color: #8093f1; }
+.mark-mix span:nth-child(4n+3) { color: #ff8fab; }
+.mark-mix span:nth-child(4n+4) { color: #f2b632; }
 /* 「なし」の見本: うすい茶色のバツ */
 .mark-glyphs.mark-none { color: #b59478; font-size: 26px; }
 

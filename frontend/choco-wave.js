@@ -1,6 +1,6 @@
 // ヘッダーの垂れるチョコ(svg.choco-drip)を動かす。
 //   1. いつも: 横に流れる波に合わせて、垂れた先がゆっくり伸び縮みする
-//   2. カーソルが近づくと: ゼリーのように、チョコがカーソルの方へとろっと伸び、動かした勢いでプルプル揺れる
+//   2. カーソルが近づくと: 粘り気のあるチョコが、カーソルの方へとろーっと太く伸び、離すとねばりながらゆっくり戻る
 // どちらも、パスの形(d)の点を少しずつずらして作る。上の帯に近い点はほとんど動かさず、垂れた先ほど大きく動かす。
 (function () {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; // 動きを減らす設定の人には動かさない
@@ -10,13 +10,18 @@
   const PERIOD = 4200;    // 波が1周する時間(ミリ秒)
   const WAVELENGTH = 260; // 波の横の長さ(viewBox 1200 のうちの単位)
 
-  // ---- 2. カーソルに反応するプルプル ----
-  const REACH_X = 130;    // カーソルの左右この幅(px)のチョコが反応する
+  // ---- 2. カーソルに反応する、ねっとりしたチョコ ----
+  // 粘り気(粘度)の高いチョコに見せるため、
+  //   ・ばねの力を弱く、抵抗を強くして、プルプル往復しないようにする
+  //   ・のびるときより、戻るときをさらにゆっくりにする(ねばって、なかなか戻らない)
+  //   ・となりの点と形をならして、先が細くとがらず、太くまとまって垂れる
+  const REACH_X = 150;    // カーソルの左右この幅(px)のチョコが反応する
   const REACH_Y = 90;     // チョコの先からこの距離(px)下までカーソルが来たら反応する
-  const PULL = 40;        // カーソルの方へ伸びる最大の長さ(viewBox の単位)
-  const SPRING = 0.06;    // 元の形に戻ろうとする強さ
-  const DAMPING = 0.88;   // 揺れのおさまりやすさ(1に近いほど長く揺れる)
-  const RIPPLE = 0.22;    // となりへ揺れが伝わる強さ(ゼリーらしさ)
+  const PULL = 52;        // カーソルの方へ伸びる最大の長さ(viewBox の単位)
+  const SPRING = 0.022;   // カーソルの方へのびる強さ(小さいほど、ゆっくりとろーっとのびる)
+  const RETRACT = 0.010;  // 元の形に戻る強さ(のびるときより弱く、ねばってゆっくり戻る)
+  const DAMPING = 0.72;   // 動きの抵抗(小さいほどねっとり。0.8 より下だと往復しない)
+  const VISCOSITY = 0.22; // となりの点と形をならす強さ(大きいほど、太くまとまって垂れる)
   const NODE_GAP = 15;    // 揺れを計算する点の間隔(viewBox の単位)
 
   const VIEW_W = 1200, VIEW_H = 160;
@@ -80,14 +85,22 @@
       const fx = Math.max(0, 1 - Math.abs(mouse.x - nx) / REACH_X);
       const f = fx * (2 - fx) * fy; // 真ん中ほど強く、ふちはなめらかに弱く
       const targetY = stretch * f;
-      const prev = nodes[Math.max(0, i - 1)], next = nodes[Math.min(nodes.length - 1, i + 1)];
-      p.vy += (targetY - p.dy) * SPRING + (prev.dy + next.dy - 2 * p.dy) * RIPPLE + (mouse.vy / uy) * 0.35 * f;
-      p.vx += (0 - p.dx) * SPRING + (prev.dx + next.dx - 2 * p.dx) * RIPPLE + (mouse.vx / ux) * 0.15 * f;
+      // のびるときは SPRING、戻るときは RETRACT(ねばって、ゆっくり戻る)
+      const ky = targetY > p.dy ? SPRING : RETRACT;
+      p.vy += (targetY - p.dy) * ky + (mouse.vy / uy) * 0.1 * f;   // 振っても、重たくて少ししかついてこない
+      p.vx += (0 - p.dx) * RETRACT + (mouse.vx / ux) * 0.05 * f;
       p.vy *= DAMPING; p.vx *= DAMPING;
     });
     nodes.forEach((p) => {
       p.dy = Math.max(-PULL, Math.min(PULL * 1.6, p.dy + p.vy));
       p.dx = Math.max(-PULL, Math.min(PULL, p.dx + p.vx));
+    });
+    // 粘り: となりの点となだらかにならして、のびたところを太く丸くまとめる
+    const sy = nodes.map((p) => p.dy), sx = nodes.map((p) => p.dx);
+    nodes.forEach((p, i) => {
+      const a = Math.max(0, i - 1), b = Math.min(nodes.length - 1, i + 1);
+      p.dy += ((sy[a] + sy[b]) / 2 - sy[i]) * VISCOSITY;
+      p.dx += ((sx[a] + sx[b]) / 2 - sx[i]) * VISCOSITY;
     });
   }
 
