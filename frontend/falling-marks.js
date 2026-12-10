@@ -11,8 +11,12 @@ const FALLING_MARKS = [
   { id: 'flower',  name: 'お花',     filled: '✿',         outline: '❀' },
   { id: 'sparkle', name: 'キラキラ', filled: '✦',         outline: '✧' },
   { id: 'snow',    name: '雪',       filled: '❄︎',   outline: '❅︎' },
+  { id: 'mix',     name: 'ミックス', mix: true },              // 上のマークを全部まぜて降らせる
   { id: 'none',    name: 'なし',     none: true },             // 何も降らせない
 ];
+
+// ミックスでまぜるマーク(ハート〜雪。「ミックス」「なし」はのぞく)
+const MIXABLE_MARKS = FALLING_MARKS.filter((m) => !m.mix && !m.none);
 
 function getFallingMark() {
   try { return localStorage.getItem('falling.mark') || 'heart'; } catch { return 'heart'; }
@@ -25,10 +29,12 @@ function setFallingMark(id) {
   // 「なし」のときは、降ってくるマークをまるごと隠す
   document.querySelectorAll('.heart-container').forEach((box) => { box.hidden = Boolean(mark.none); });
   if (mark.none) return mark;
-  document.querySelectorAll('.heart-container .heart').forEach((el) => {
+  document.querySelectorAll('.heart-container .heart').forEach((el, i) => {
     // もとの形(ぬりつぶし or ふちだけ)を最初に覚えておく
     if (!el.dataset.shape) el.dataset.shape = el.textContent.trim() === '♥' ? 'filled' : 'outline';
-    el.textContent = mark[el.dataset.shape];
+    // ミックスのときは、1つずつ順番にちがうマークにする(ハート→星→音符→お花→キラキラ→雪→ハート…)
+    const m = mark.mix ? MIXABLE_MARKS[i % MIXABLE_MARKS.length] : mark;
+    el.textContent = m[el.dataset.shape];
   });
   return mark;
 }

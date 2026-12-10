@@ -201,14 +201,19 @@ function renderMarks() {
     `<button type="button" class="mark-opt" role="radio" aria-checked="${m.id === current}" data-mark="${m.id}">`
     + (m.none
       ? '<span class="mark-glyphs mark-none" aria-hidden="true">✕</span>'
-      : `<span class="mark-glyphs" aria-hidden="true"><b>${m.filled}</b><i>${m.outline}</i></span>`)
+      : m.mix
+        // ミックスの見本: まざるマークを小さく、降ってくる色(赤・青・ピンク・黄)で並べる
+        ? `<span class="mark-glyphs mark-mix" aria-hidden="true">${MIXABLE_MARKS.map((x) => `<span>${x.filled}</span>`).join('')}</span>`
+        : `<span class="mark-glyphs" aria-hidden="true"><b>${m.filled}</b><i>${m.outline}</i></span>`)
     + `<span class="mark-name">${m.name}</span></button>`).join('');
 }
 $('mark-row').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-mark]');
   if (!btn) return;
   const mark = setFallingMark(btn.dataset.mark);   // このページで降っているマークもすぐ変わる
-  $('mark-msg').textContent = mark.none ? 'マークが降ってこないようにしました' : `${mark.name}に変更しました`;
+  $('mark-msg').textContent = mark.none ? 'マークが降ってこないようにしました'
+    : mark.mix ? 'いろいろなマークがまざって降ってくるようにしました'
+    : `${mark.name}に変更しました`;
   renderMarks();
 });
 renderMarks();
