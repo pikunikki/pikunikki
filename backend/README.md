@@ -11,6 +11,7 @@ cd backend
 npm install
 cp .env.example .env   # DB接続情報を編集
 npm run db:init        # テーブル作成 + キャラ初期データ(旧スキーマのDBは email・user_code・exchanged_with_user_id・落書きの許可の列を自動追加。既存ユーザーのIDは user<番号>)
+npm run db:demo        # (任意)お試しアカウントを作る demo@pikunikki.local / demo1234。今月1日〜今日の写真つき日記入り
 npm start              # http://localhost:3000
 ```
 
