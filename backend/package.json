@@ -5,7 +5,8 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "db:init": "node database/init.js"
+    "db:init": "node database/init.js",
+    "db:demo": "node database/demo.js"
   },
   "engines": {
     "node": ">=18"
