@@ -1,6 +1,6 @@
 // お試しアカウントを作る: npm run db:demo
 // 今月1日から今日まで、毎日1枚ずつかわいい写真つきの日記が入ったアカウントを作る。
-// 何度実行しても安全(お試しアカウントの投稿と写真は作り直す)。先に npm run db:init を済ませておくこと
+// 何度実行しても安全(お試しアカウントの投稿と写真は作り直す。ほかの人と交換した日記は、相手に元の内容を返す)。先に npm run db:init を済ませておくこと
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -39,6 +39,37 @@ const DIARY = {
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
 const pad = (n) => String(n).padStart(2, '0');
 
+// お試しアカウントと交換した日記を、交換する前に戻す。
+// 交換すると2人の日記の文と写真が入れ替わるので、お試しアカウント側にある「相手の元の日記」を相手の投稿に返す。
+// 返した写真ファイルの名前を集めて返す(お試しアカウントを作り直すときに消さないため)
+async function undoExchanges(conn, demoId) {
+  const returned = new Set();
+  const [mine] = await conn.query(
+    'SELECT id, text, photo_path, created_at, exchanged_with_user_id FROM posts WHERE user_id = ? AND exchanged_with_user_id IS NOT NULL',
+    [demoId]
+  );
+  for (const p of mine) {
+    const [[theirs]] = await conn.query(
+      `SELECT id, photo_path FROM posts WHERE user_id = ? AND exchanged_with_user_id = ? AND DATE(created_at) = DATE(?)
+       ORDER BY id LIMIT 1`,
+      [p.exchanged_with_user_id, demoId, p.created_at]
+    );
+    if (!theirs) continue;
+    await conn.query(
+      `UPDATE posts SET text = ?, photo_path = ?, exchanged_with = NULL, exchanged_with_user_id = NULL, doodle_allowed = 1
+       WHERE id = ?`,
+      [p.text, p.photo_path, theirs.id]
+    );
+    if (p.photo_path) returned.add(p.photo_path);
+    // 相手が持っていたお試しアカウントの写真は、もうどこからも使わないので消す
+    if (theirs.photo_path && theirs.photo_path !== p.photo_path) {
+      fs.rmSync(path.join(UPLOAD_DIR, path.basename(theirs.photo_path)), { force: true });
+    }
+  }
+  if (mine.length) console.log(`交換した日記 ${mine.length} 件を、相手に元の内容で返しました`);
+  return returned;
+}
+
 (async () => {
   const photos = fs.readdirSync(PHOTO_DIR).filter((f) => f.endsWith('.jpg')).sort();
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -50,9 +81,13 @@ const pad = (n) => String(n).padStart(2, '0');
     if (found) {
       userId = found.id;
       await conn.query('UPDATE users SET password_hash = ? WHERE id = ?', [hash, userId]);
-      // 前回作った投稿と写真を消して作り直す
+      const returned = await undoExchanges(conn, userId);
+      // 前回作った投稿と写真を消して作り直す(交換相手に返した写真は消さない)
       const [old] = await conn.query('SELECT photo_path FROM posts WHERE user_id = ? AND photo_path IS NOT NULL', [userId]);
-      for (const { photo_path } of old) fs.rmSync(path.join(UPLOAD_DIR, path.basename(photo_path)), { force: true });
+      for (const { photo_path } of old) {
+        if (!returned.has(photo_path)) fs.rmSync(path.join(UPLOAD_DIR, path.basename(photo_path)), { force: true });
+      }
+      await conn.query('DELETE FROM shared_posts WHERE sender_id = ? OR receiver_id = ?', [userId, userId]);
       await conn.query('DELETE FROM posts WHERE user_id = ?', [userId]);
     } else {
       const [r] = await conn.query(
